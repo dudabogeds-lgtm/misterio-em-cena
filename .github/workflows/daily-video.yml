@@ -3,7 +3,7 @@ name: Publicador Diario de Shorts (3x ao dia)
 on:
   schedule:
     # 11:00 horario de Brasilia (14:00 UTC) - Short #1
-    - cron: '0 14 * * *'
+    - cron: '5 14 * * *'
     # 16:00 horario de Brasilia (19:00 UTC) - Short #2
     - cron: '0 19 * * *'
     # 20:00 horario de Brasilia (23:00 UTC) - Short #3

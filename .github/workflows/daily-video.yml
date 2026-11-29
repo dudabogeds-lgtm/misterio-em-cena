@@ -2,8 +2,12 @@ name: Publicador Diario de Misterios
 
 on:
   schedule:
-    # Executa todo dia as 15:00 UTC (12:00 horario de Brasilia)
-    - cron: '0 15 * * *'
+    # 11:00 horario de Brasilia (14:00 UTC)
+    - cron: '0 14 * * *'
+    # 16:00 horario de Brasilia (19:00 UTC)
+    - cron: '0 19 * * *'
+    # 20:00 horario de Brasilia (23:00 UTC)
+    - cron: '0 23 * * *'
   workflow_dispatch:
 
 jobs:
@@ -33,6 +37,4 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: python main.py

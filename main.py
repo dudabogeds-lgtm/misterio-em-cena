@@ -447,7 +447,7 @@ def renderizar_video_short(historia, output_path="video_short.mp4"):
             "-filter_complex", filter_complex,
             "-map", "[v]", "-map", "1:a",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "128k",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
             "-shortest",
             out_clip
         ]
@@ -472,7 +472,7 @@ def renderizar_video_short(historia, output_path="video_short.mp4"):
         "-f", "lavfi", "-i", f"sine=f=55:d={total_dur}",
         "-filter_complex", "[1:a]volume=0.06[s];[0:a][s]amix=inputs=2:duration=first,lowpass=f=400[aout]",
         "-map", "[aout]",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
         drone_path
     ], check=True)
     
@@ -483,7 +483,7 @@ def renderizar_video_short(historia, output_path="video_short.mp4"):
         "-filter_complex", "[0:a]volume=1.2[voice];[1:a]volume=0.35[bg];[voice][bg]amix=inputs=2:duration=first[aout]",
         "-map", "0:v", "-map", "[aout]",
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "192k",
         output_path
     ]
     subprocess.run(mix_cmd, check=True)
@@ -518,7 +518,7 @@ def renderizar_video_longo(quatro_historias, output_path="video_longo_8min.mp4")
         ),
         "-map", "[v]", "-map", "[a]",
         "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
         intro_card
     ]
     subprocess.run(cmd_intro, check=True)
@@ -545,7 +545,7 @@ def renderizar_video_longo(quatro_historias, output_path="video_longo_8min.mp4")
             ),
             "-map", "[v]", "-map", "[a]",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "128k",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
             card_file
         ]
         subprocess.run(cmd_card, check=True)
@@ -590,7 +590,7 @@ def renderizar_video_longo(quatro_historias, output_path="video_longo_8min.mp4")
                 "-filter_complex", filter_complex,
                 "-map", "[v]", "-map", "1:a",
                 "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "128k",
+                "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
                 "-shortest",
                 out_clip
             ]
@@ -617,7 +617,7 @@ def renderizar_video_longo(quatro_historias, output_path="video_longo_8min.mp4")
         "-f", "lavfi", "-i", f"sine=f=52:d={tempo_acumulado}",
         "-filter_complex", "[1:a]volume=0.06[s];[0:a][s]amix=inputs=2:duration=first,lowpass=f=400[aout]",
         "-map", "[aout]",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
         drone_path
     ], check=True)
     
@@ -628,7 +628,7 @@ def renderizar_video_longo(quatro_historias, output_path="video_longo_8min.mp4")
         "-filter_complex", "[0:a]volume=1.2[voice];[1:a]volume=0.30[bg];[voice][bg]amix=inputs=2:duration=first[aout]",
         "-map", "0:v", "-map", "[aout]",
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "192k",
         output_path
     ]
     subprocess.run(mix_cmd, check=True)

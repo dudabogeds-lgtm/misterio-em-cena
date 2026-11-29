@@ -228,7 +228,7 @@ async def montar_cenas_video(historia: dict, output_path: str):
     ], check=True)
 
     # 6. Concatena com letreiro superior de impacto
-    titulo_topo = historia["titulo"][:24].replace("'", "")
+    titulo_topo = historia["titulo"][:24].replace("'", "").replace(":", " - ").replace(",", " ").replace("\"", "")
     vf_final = (
         "drawtext=text='CAUSOS E MISTERIOS':fontcolor=red:fontsize=42:x=(w-text_w)/2:y=180:box=1:boxcolor=black@0.85:boxborderw=12,"
         f"drawtext=text='{titulo_topo}':fontcolor=yellow:fontsize=48:x=(w-text_w)/2:y=250:box=1:boxcolor=black@0.9:boxborderw=14"

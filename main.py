@@ -299,7 +299,12 @@ def carregar_historico():
     if os.path.exists(HISTORICO_FILE):
         try:
             with open(HISTORICO_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+                if isinstance(data, list):
+                    publicados = [item.get("id", item) if isinstance(item, dict) else str(item) for item in data]
+                    return {"publicados": publicados}
+                elif isinstance(data, dict):
+                    return data
         except Exception as e:
             print(f"Aviso ao ler historico: {e}")
     return {"publicados": []}

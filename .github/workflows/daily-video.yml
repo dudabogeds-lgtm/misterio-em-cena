@@ -10,6 +10,9 @@ on:
     - cron: '0 23 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   generate-and-post:
     runs-on: ubuntu-latest
@@ -38,3 +41,12 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: python main.py
+
+      - name: Salvar historico no repositorio
+        if: always()
+        run: |
+          git config --global user.name "Robo de Misterios"
+          git config --global user.email "bot@misterioemcena.com"
+          git add historico.json || true
+          git commit -m "Auto: registrar historico de publicacao [skip ci]" || true
+          git push || true

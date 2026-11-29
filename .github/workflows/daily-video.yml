@@ -1,12 +1,12 @@
-name: Publicador Diario de Misterios
+name: Publicador Diario de Shorts (3x ao dia)
 
 on:
   schedule:
-    # 11:00 horario de Brasilia (14:00 UTC)
+    # 11:00 horario de Brasilia (14:00 UTC) - Short #1
     - cron: '0 14 * * *'
-    # 16:00 horario de Brasilia (19:00 UTC)
+    # 16:00 horario de Brasilia (19:00 UTC) - Short #2
     - cron: '0 19 * * *'
-    # 20:00 horario de Brasilia (23:00 UTC)
+    # 20:00 horario de Brasilia (23:00 UTC) - Short #3
     - cron: '0 23 * * *'
   workflow_dispatch:
 
@@ -14,9 +14,9 @@ permissions:
   contents: write
 
 jobs:
-  generate-and-post:
+  generate-and-post-short:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
 
     steps:
       - name: Baixar repositorio
@@ -35,12 +35,12 @@ jobs:
       - name: Instalar Dependencias
         run: pip install -r requirements.txt
 
-      - name: Gerar e Publicar Video
+      - name: Gerar e Publicar Short (2 Minutos Inedito)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python main.py
+        run: python main.py --type short
 
       - name: Salvar historico no repositorio
         if: always()
@@ -48,5 +48,5 @@ jobs:
           git config --global user.name "Robo de Misterios"
           git config --global user.email "bot@misterioemcena.com"
           git add historico.json || true
-          git commit -m "Auto: registrar historico de publicacao [skip ci]" || true
+          git commit -m "Auto: registrar historico de short [skip ci]" || true
           git push || true

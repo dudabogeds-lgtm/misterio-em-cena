@@ -260,10 +260,10 @@ def gerar_causo_inedito(indice=1):
     
     unique_id = f"causo_{int(time.time())}_{random.randint(100, 999)}_{indice}"
     titulos_virais = [
-        f"A Coisa da Porteira Velha: O Que Espera na Estrada da Meia-Noite {local} #shorts #terror #causos",
-        f"O Causo do Casarão Assombrado: Ninguém Saiu Vivo da Estrada {local} #shorts #terror #misterio",
-        f"A Criatura das Trevas no Sertão: O Que os Cachorros Viram na Madrugada #shorts #terror #lendasurbanas",
-        f"O Mistério da Porteira Fechada: O Encontro Macabro {local} #shorts #causos #terrorrural"
+        f"A Coisa da Porteira Velha {local} #shorts #terror",
+        f"O Casarão Assombrado {local} #shorts #terror #misterio",
+        f"A Criatura do Sertão na Madrugada #shorts #terror",
+        f"O Mistério da Porteira Fechada {local} #shorts #terror"
     ]
     
     titulo = random.choice(titulos_virais)
@@ -662,9 +662,18 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags, is_short=Tru
     
     youtube = build("youtube", "v3", credentials=creds)
     
+    # Sanitiza título para respeitar limite estrito de 100 caracteres do YouTube
+    clean_title = titulo.replace("<", "").replace(">", "").strip()
+    if len(clean_title) > 95:
+        clean_title = clean_title[:90].rsplit(" ", 1)[0]
+        if is_short and "#shorts" not in clean_title.lower():
+            clean_title += " #shorts"
+    if len(clean_title) > 100:
+        clean_title = clean_title[:95]
+
     body = {
         "snippet": {
-            "title": titulo,
+            "title": clean_title,
             "description": descricao,
             "tags": tags,
             "categoryId": "24"

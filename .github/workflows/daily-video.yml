@@ -7,7 +7,7 @@ on:
     # 16:00 horario de Brasilia (19:00 UTC) - Short #2
     - cron: '5 19 * * *'
     # 20:00 horario de Brasilia (23:00 UTC) - Short #3
-    - cron: '0 23 * * *'
+    - cron: '5 23 * * *'
   workflow_dispatch:
 
 permissions:

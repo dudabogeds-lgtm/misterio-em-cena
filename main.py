@@ -38,7 +38,7 @@ async def gerar_audio(texto: str, output_path: str):
     print(f"[1/4] Gerando narracao neural gratuita via Edge-TTS...")
     # Voz em portugues do Brasil natural e envolvente
     voice = "pt-BR-AntonioNeural"
-    communicate = edge_tts.Communicate(texto, voice, rate="+0%", volume="+0%")
+    communicate = edge_tts.Communicate(texto, voice, rate="-6%", pitch="-3Hz", volume="+5%")
     await communicate.save(output_path)
     print(f"Audio salvo com sucesso: {output_path}")
 

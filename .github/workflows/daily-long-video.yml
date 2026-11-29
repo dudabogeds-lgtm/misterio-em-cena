@@ -3,7 +3,7 @@ name: Publicador Diario de Video Longo (8 Minutos)
 on:
   schedule:
     # 18:00 horario de Brasilia (21:00 UTC) - Video Longo Especial 8 Minutos
-    - cron: '0 21 * * *'
+    - cron: '5 21 * * *'
   workflow_dispatch:
 
 permissions:

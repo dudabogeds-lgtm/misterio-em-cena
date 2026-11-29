@@ -13,217 +13,240 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-# Catalogo rico de terror, lendas urbanas e misterios
-# Textos completos de ~2 minutos de narracao
+# Catalogo de causos e historias de terror urbanas e rurais
+# Cada historia possui cenas sincronizadas de 7 a 9 segundos
 HISTORIAS = [
     {
-        "titulo": "A Lenda Urbana do Homem da Meia-Noite",
-        "buscas": [
-            "abandoned dark house night",
-            "creepy dark hallway candle",
-            "dark shadowy figure silhouette",
-            "antique mirror dark reflection",
-            "foggy cemetery night horror"
-        ],
-        "descricao": "O aterrorizante ritual do Homem da Meia-Noite que atravessou geracoes. Voce teria coragem de jogar? #terror #lendasurbanas #historiasdeterror #shorts",
-        "tags": ["terror", "lendas urbanas", "sobrenatural", "historias de terror", "curiosidades", "shorts"],
-        "roteiro": (
-            "Dizem que existem rituais antigos que nunca deveriam ser repetidos por ninguem, e o jogo do Homem da Meia-Noite e considerado o mais perigoso de todos. "
-            "A lenda conta que, exatamente a meia-noite, a pessoa deve colocar seu nome em um papel com uma gota de sangue, acender uma vela e bater vinte e duas vezes na porta de entrada da casa. "
-            "Na vigesima segunda batida, a porta e aberta e a vela e apagada. Ao fechar a porta, voce acabou de convidar uma entidade sombria para dentro da sua residencia. "
-            "A regra macabra e simples: voce tem que andar pela casa completamente no escuro com apenas uma vela acesa ate as tres e trinta e tres da manha. "
-            "Se a chama da vela comecar a tremer sem nenhum vento, ou a temperatura cair repentinamente ao ponto de congelar seu halito, significa que ele esta a poucos centimetros de voce. "
-            "Se a vela se apagar, voce tem exatamente dez segundos para reacende-la. Se falhar, a unica defesa e criar imediatamente um circulo de sal ao seu redor e ficar imovel ate o amanhecer. "
-            "Muitos jovens que tentaram provar que era apenas um mito relataram alucinacoes sonoras, vultos gigantescos rastejando pelo teto e traumas que duraram anos. "
-            "Voce teria coragem de passar uma noite trancado no escuro com essa presenca? Deixe sua opiniao nos comentarios e se inscreva para mais relatos."
-        )
+        "titulo": "O Causo da Porteira: O Que Bateu no Sítio",
+        "descricao": "O relato aterrorizante de um senhorzinho no interior que presenciou o que nunca deveria ter visto. #terror #lendasurbanas #causosdeterror #shorts #historiasdeterror",
+        "tags": ["terror", "lendas urbanas", "causos", "historias de terror", "assombracao", "shorts"],
+        "cenas": [
+            {
+                "texto": "Seu Antenor vivia há mais de quarenta anos sozinho num casebre de madeira no interior de Minas Gerais.",
+                "img": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1080&q=80"
+            },
+            {
+                "texto": "Ele sempre avisava aos mais jovens da vila: depois que a neblina desce sobre a estrada de terra, ninguém deve olhar pro mato.",
+                "img": "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=1080&q=80"
+            },
+            {
+                "texto": "Mas numa terça-feira chuvosa, exatamente às duas da madrugada, os três cachorros de guarda começaram a ganir desesperados.",
+                "img": "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1080&q=80"
+            },
+            {
+                "texto": "Não era latido de briga comum. Era um choro de pavor puro, recuando em direção à varanda da casa.",
+                "img": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1080&q=80"
+            },
+            {
+                "texto": "O velho acendeu a lamparina de querosene, pegou a espingarda de chumbo e caminhou em passos lentos até a sala.",
+                "img": "https://images.unsplash.com/photo-1543257580-7269da773bf5?w=1080&q=80"
+            },
+            {
+                "texto": "Pela fresta da janela de madeira bruta, ele viu a porteira da entrada balançando, mesmo trancada com corrente pesada.",
+                "img": "https://images.unsplash.com/photo-1513584684374-8bab748fbf90?w=1080&q=80"
+            },
+            {
+                "texto": "Foi quando a névoa se abriu no terreiro. Uma criatura com mais de dois metros e meio de altura estava imóvel.",
+                "img": "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?w=1080&q=80"
+            },
+            {
+                "texto": "A criatura não possuía traços humanos no rosto. Dois olhos amarelados brilhavam no breu fitando a janela do velho.",
+                "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1080&q=80"
+            },
+            {
+                "texto": "Passos lentos e pesados começaram a estalar no cascalho úmido, vindo em direção à porta de entrada da casa.",
+                "img": "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1080&q=80"
+            },
+            {
+                "texto": "O velho prendeu a respiração e sentiu um frio congelante atravessar as frestas do assoalho de tábua corrida.",
+                "img": "https://images.unsplash.com/photo-1543257580-7269da773bf5?w=1080&q=80"
+            },
+            {
+                "texto": "Três batidas secas e lentas ecoaram na madeira da porta: uma, duas, três vezes seguidas.",
+                "img": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1080&q=80"
+            },
+            {
+                "texto": "Seu Antenor caiu de joelhos com o terço na mão e rezou sem parar até os primeiros raios de sol surgirem no morro.",
+                "img": "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?w=1080&q=80"
+            },
+            {
+                "texto": "Quando a manhã clareou, os cachorros haviam sumido e pegadas com três dedos profundos cobriam todo o terreiro da fazenda.",
+                "img": "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=1080&q=80"
+            },
+            {
+                "texto": "Você teria coragem de passar uma noite sozinho nesse sítio? Comente o que você faria e se inscreva para mais causos.",
+                "img": "https://images.unsplash.com/photo-1513584684374-8bab748fbf90?w=1080&q=80"
+            }
+        ]
     },
     {
-        "titulo": "O Mistério Macabro do Hotel Cecil",
-        "buscas": [
-            "cecil hotel los angeles exterior",
-            "creepy dark hotel hallway vintage",
-            "vintage elevator inside dark",
-            "water tank rooftop abandoned",
-            "foggy city night street dark"
-        ],
-        "descricao": "As mortes inexplicaveis e a energia sinistra no hotel mais amaldicoado do mundo. #terror #cecilhotel #misterio #shorts",
-        "tags": ["cecil hotel", "misterio", "terror", "elisalam", "casos criminais", "shorts"],
-        "roteiro": (
-            "Localizado no centro de Los Angeles, o Hotel Cecil carrega uma fama tao aterrorizante que muitos acreditam que suas paredes atraem o proprio mal. "
-            "Inaugurado na decada de 1920 com promessas de luxo, o hotel rapidamente se transformou em um antro de mortes sem explicacao, suicidios em massa e esconderijo para os assassinos em serie mais crueis da historia, como Richard Ramirez. "
-            "Mas o caso que mais chocou o planeta aconteceu em 2013, com a jovem estudante Elisa Lam. "
-            "Cameras de seguranca do elevador gravaram seus ultimos momentos em vida, onde ela agia de forma completamente bizarra, apertando todos os botoes, se escondendo de uma forca invisivel e gesticulando com o nada. "
-            "Dias depois, hospedes comecaram a reclamar do cheiro e da pressao estranha na agua das torneiras e chuveiros. "
-            "Ao subirem no telhado, funcionarios encontraram o corpo de Elisa dentro de uma caixa d agua lacrada, com tampas pesadissimas e travas que seriam impossiveis de fechar pelo lado de dentro. "
-            "Como ela chegou la sem disparar nenhum alarme e como a tampa foi fechada? Ate hoje ninguem tem uma resposta conclusiva. Forcas sombrias ou crime acobertado?"
-        )
-    },
-    {
-        "titulo": "A Estacao de Radio Fantasma UVB-76",
-        "buscas": [
-            "military radio tower night fog",
-            "abandoned cold war bunker dark",
-            "vintage radio transmitter equipment",
-            "creepy abandoned radar station",
-            "snowy dark russian forest"
-        ],
-        "descricao": "A misteriosa transmissao militar russa que nunca para de tocar. #misterio #creepypasta #curiosidades #shorts",
-        "tags": ["uvb76", "misterio", "guerra fria", "radio fantasma", "terror", "shorts"],
-        "roteiro": (
-            "No meio das florestas geladas e isoladas da Russia, existe uma estacao de radio militar que emite o mesmo sinal perturbador, dia e noite, ha mais de quarenta anos. "
-            "Conhecida mundialmente como UVB-76 ou A Sirene, a transmissao consiste em um zumbido monotonico repetido vinte e cinco vezes por minuto, sem nenhuma interrupcao comercial ou aviso. "
-            "O som foi ao ar pela primeira vez na decada de 1970, durante o auge da Guerra Fria, e ate hoje continua ativo. "
-            "O mais aterrorizante e que, em raras ocasioes, o zumbido para abruptamente. Uma voz humana distante, sussurrando codigos de nomes e numeros criptografados em russo, assume o microfone por alguns segundos e depois o bipe volta a ecoar. "
-            "Quando curiosos rastrearam as coordenadas e chegaram a base abandonada na cidade de Povarovo, encontraram bunkers subterraneos alagados, documentos rasgados e um diario de registros com anotacoes apavorantes. "
-            "Cientistas acreditam que o sinal faz parte do sistema Mao Morta, projetado para disparar armas nucleares automaticamente caso a lideranca do pais seja eliminada. "
-            "Se um dia essa estacao parar de tocar para sempre, o mundo pode estar em perigo real. Voce teria coragem de sintonizar essa frequencia sozinho a noite?"
-        )
-    },
-    {
-        "titulo": "A Boneca Robert: A Verdadeira Annabelle",
-        "buscas": [
-            "creepy antique doll vintage",
-            "dark victorian bedroom night",
-            "old doll glass case museum",
-            "vintage rocking chair abandoned",
-            "creepy attic dark shadows"
-        ],
-        "descricao": "A historia real da boneca amaldicoada que aterrorizou uma familia por decadas. #terror #bonecamaldita #lendasurbanas #shorts",
-        "tags": ["robert the doll", "terror", "boneca amaldicoada", "lendas urbanas", "sobrenatural", "shorts"],
-        "roteiro": (
-            "Muito antes de Hollywood criar historias sobre bonecos assassinos, na Florida existiu um caso que aterrorizou uma familia inteira por decadas. "
-            "Em 1904, um garoto chamado Robert Eugene recebeu de uma criada um boneco de pano em tamanho real, vestido de marinheiro. "
-            "O garoto deu seu proprio nome ao boneco e tornou-se inseparavel dele. Mas, em pouco tempo, coisas perturbadoras comecaram a acontecer na mansao. "
-            "Os pais ouviam o menino conversando no quarto e, de repente, uma voz grossa e rouca respondia de volta. "
-            "Moveis eram encontrados virados de cabeca para baixo, brinquedos eram despedacados e vizinhos juravam ver o boneco se movendo de janela em janela quando a casa estava vazia. "
-            "Eugene culpava o boneco aos prantos, dizendo apenas: Foi o Robert, nao fui eu. "
-            "Anos mais tarde, o boneco foi doado a um museu em Key West, onde permanece trancado em uma redoma de vidro. "
-            "Visitantes afirmam que suas cameras travam ao tentar fotografa-lo sem pedir permissao antes, e cartas de perdao chegam de todas as partes do mundo de pessoas que zombavam dele e sofreram acidentes logo em seguida. "
-            "Voce pediria permissao para olhar nos olhos dele?"
-        )
+        "titulo": "A Curva da Noite: O Caroneiro Sem Rosto",
+        "descricao": "Um motorista experiente da rodovia antiga dá carona para alguém que não pertencia a este plano. #terror #lendasurbanas #estradadeterror #misterio #shorts",
+        "tags": ["terror", "lendas urbanas", "estrada", "caroneiro", "misterio", "shorts"],
+        "cenas": [
+            {
+                "texto": "Quem dirige de madrugada por rodovias estaduais abandonadas sabe que a solidão da estrada prega peças perigosas na mente.",
+                "img": "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1080&q=80"
+            },
+            {
+                "texto": "Valdir era caminhoneiro há vinte anos e conhecia cada palmo da serra antiga, famosa pelo número de acidentes fatais.",
+                "img": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1080&q=80"
+            },
+            {
+                "texto": "Por volta das três da manhã, em meio a uma neblina tão grossa que mal se via a linha do asfalto, o farol iluminou alguém.",
+                "img": "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=1080&q=80"
+            },
+            {
+                "texto": "Era uma mulher vestida de sobretudo escuro, parada no acostamento íngreme dando sinal com o braço estendido.",
+                "img": "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?w=1080&q=80"
+            },
+            {
+                "texto": "Com pena de deixá-la no frio congelante da serra, Valdir encostou o caminhão e abriu a porta do passageiro.",
+                "img": "https://images.unsplash.com/photo-1543257580-7269da773bf5?w=1080&q=80"
+            },
+            {
+                "texto": "A mulher subiu em silêncio absoluto, mantendo a cabeça baixa sob um capuz úmido que cobria todo o seu rosto.",
+                "img": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1080&q=80"
+            },
+            {
+                "texto": "O motorista tentou puxar assunto, perguntando para onde ela ia, mas só ouvia a respiração pesada e gélida ao seu lado.",
+                "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1080&q=80"
+            },
+            {
+                "texto": "De repente, o rádio começou a chiar loucamente e o painel elétrico do caminhão piscou em tons avermelhados.",
+                "img": "https://images.unsplash.com/photo-1513584684374-8bab748fbf90?w=1080&q=80"
+            },
+            {
+                "texto": "Ao olhar pelo espelho retrovisor interno, Valdir viu que por baixo do capuz não havia olhos nem boca, apenas uma cavidade oca.",
+                "img": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1080&q=80"
+            },
+            {
+                "texto": "Uma voz sussurrada ecoou direto na mente dele: Não passe da curva da figueira, foi lá que eu perdi minha vida.",
+                "img": "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=1080&q=80"
+            },
+            {
+                "texto": "Apavorado, Valdir pisou com força no freio. Quando o caminhão parou, o banco do passageiro estava completamente vazio.",
+                "img": "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1080&q=80"
+            },
+            {
+                "texto": "Cinquenta metros à frente, exatamente na curva da figueira, uma barreira de pedras gigantes havia desmoronado sobre a pista.",
+                "img": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1080&q=80"
+            },
+            {
+                "texto": "Se ele não tivesse parado a tempo, o abismo teria sido o seu fim. A alma da estrada o salvou ou o marcou para sempre?",
+                "img": "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?w=1080&q=80"
+            },
+            {
+                "texto": "Deixe seu like se arrepiou e comente se você já teve uma experiência bizarra na estrada à noite.",
+                "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1080&q=80"
+            }
+        ]
     }
 ]
 
-async def gerar_audio(texto: str, output_path: str):
-    print("[1/4] Gerando narracao neural de ~2 minutos...")
-    voice = "pt-BR-AntonioNeural"
-    # Tom de suspense, ritmo pausado e firme
-    communicate = edge_tts.Communicate(texto, voice, rate="-6%", pitch="-4Hz", volume="+6%")
-    await communicate.save(output_path)
-    print(f"Audio completo gerado: {output_path}")
-
-def baixar_imagens_commons(buscas: list) -> list:
-    print(f"[1.5/4] Buscando {len(buscas)} imagens reais no Wikimedia Commons...")
-    headers = {"User-Agent": "MisterioTerrorBot/1.0 (termuxxptop@gmail.com)"}
-    arquivos_salvos = []
-
-    for idx, busca in enumerate(buscas):
-        try:
-            url = "https://commons.wikimedia.org/w/api.php"
-            params = {
-                "action": "query",
-                "generator": "search",
-                "gsrsearch": busca,
-                "gsrnamespace": 6,
-                "gsrlimit": 4,
-                "prop": "imageinfo",
-                "iiprop": "url",
-                "iiurlwidth": 1080,
-                "format": "json"
-            }
-            r = requests.get(url, params=params, headers=headers, timeout=12).json()
-            pages = r.get("query", {}).get("pages", {})
-            for _, v in pages.items():
-                if "imageinfo" in v and len(v["imageinfo"]) > 0:
-                    thumb = v["imageinfo"][0].get("thumburl") or v["imageinfo"][0].get("url")
-                    if thumb and any(ext in thumb.lower() for ext in [".jpg", ".jpeg", ".png"]):
-                        resp = requests.get(thumb, headers=headers, timeout=12)
-                        if resp.status_code == 200 and len(resp.content) > 10000:
-                            path = f"cena_{idx}.jpg"
-                            with open(path, "wb") as f:
-                                f.write(resp.content)
-                            arquivos_salvos.append(path)
-                            print(f"  + Imagem {idx+1} obtida com sucesso ({len(resp.content)} bytes)")
-                            break
-        except Exception as e:
-            print(f"Erro buscando imagem para '{busca}': {e}")
-
-    print(f"Total de imagens reais capturadas: {len(arquivos_salvos)}")
-    return arquivos_salvos
-
-def obter_duracao_audio(audio_path: str) -> float:
+def obter_duracao(caminho_audio: str) -> float:
     cmd = [
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", audio_path
+        "-of", "default=noprint_wrappers=1:nokey=1", caminho_audio
     ]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         return float(res.stdout.strip())
     except Exception:
-        return 115.0
+        return 8.0
 
-def montar_video(audio_path: str, output_path: str, titulo: str, imagens: list):
-    print("[2/4] Montando video cinematografico vertical a 30 FPS...")
-    duracao_total = obter_duracao_audio(audio_path)
-    print(f"Duracao total da narracao: {duracao_total:.1f} segundos")
-
-    if not imagens:
-        # Fallback para fundo atmosferico
-        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=0x08080f:s=1080x1920:d=1", "-vframes", "1", "default_bg.jpg"], check=True)
-        imagens = ["default_bg.jpg"]
-
-    # Cria clips de video individuais a 30 FPS para cada imagem com transicao
-    tempo_por_clip = duracao_total / len(imagens)
+async def montar_cenas_video(historia: dict, output_path: str):
+    print(f"[1/4] Produzindo narracao e video sincronizado cena a cena...")
+    cenas = historia["cenas"]
+    voice = "pt-BR-AntonioNeural"
     clips = []
-    
-    for idx, img in enumerate(imagens):
-        clip_name = f"clip_{idx}.mp4"
-        # Ajusta para formato vertical 1080x1920 com zoompan e efeito de luz sombrio
+
+    for idx, cena in enumerate(cenas):
+        audio_clip = f"cena_{idx}_audio.mp3"
+        img_clip = f"cena_{idx}_img.jpg"
+        video_clip = f"cena_{idx}_video.mp4"
+
+        # 1. Narra a fala da cena
+        comm = edge_tts.Communicate(cena["texto"], voice, rate="-4%")
+        await comm.save(audio_clip)
+
+        # 2. Baixa imagem de alta resolucao da cena
+        if not os.path.exists(img_clip):
+            try:
+                r = requests.get(cena["img"], timeout=15)
+                with open(img_clip, "wb") as f:
+                    f.write(r.content)
+            except Exception:
+                # Fallback imagem sombria
+                subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=0x08080f:s=1080x1920:d=1", "-vframes", "1", img_clip], check=True)
+
+        duracao = obter_duracao(audio_clip)
+        print(f"  Cena {idx+1}/{len(cenas)}: duracao {duracao:.2f}s")
+
+        # 3. Quebra texto em duas linhas para a legenda nao vazar da tela
+        palavras = cena["texto"].split()
+        meio = len(palavras) // 2
+        l1 = " ".join(palavras[:meio]).replace("'", "").replace(":", "")
+        l2 = " ".join(palavras[meio:]).replace("'", "").replace(":", "")
+
+        frames_total = int(duracao * 30)
+        # Zoom cinematografico suave
         vf = (
             "scale=1080:1920:force_original_aspect_ratio=increase,"
             "crop=1080:1920,"
-            "zoompan=z='min(zoom+0.0012,1.25)':d=150:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,"
-            "drawbox=x=0:y=0:w=1080:h=1920:color=black@0.35:t=fill"
+            f"zoompan=z='min(zoom+0.0014,1.25)':d={frames_total}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,"
+            "drawbox=x=0:y=0:w=1080:h=1920:color=black@0.22:t=fill,"
+            "drawbox=x=0:y=1380:w=1080:h=320:color=black@0.65:t=fill,"
+            f"drawtext=text='{l1}':fontcolor=white:fontsize=46:x=(w-text_w)/2:y=1440,"
+            f"drawtext=text='{l2}':fontcolor=yellow:fontsize=46:x=(w-text_w)/2:y=1510"
         )
+
         cmd_clip = [
             "ffmpeg", "-y",
-            "-loop", "1", "-i", img,
+            "-loop", "1", "-i", img_clip,
+            "-i", audio_clip,
             "-vf", vf,
-            "-t", f"{tempo_por_clip:.2f}",
-            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            clip_name
+            "-t", f"{duracao:.2f}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k",
+            video_clip
         ]
         subprocess.run(cmd_clip, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        clips.append(clip_name)
+        clips.append(video_clip)
 
-    # Escreve arquivo de concatenacao
-    with open("clips_list.txt", "w") as f:
+    # 4. Cria arquivo de concatenacao
+    with open("lista_cenas.txt", "w") as f:
         for c in clips:
             f.write(f"file '{c}'\n")
 
-    # Junta todos os clips de video a 30 fps com o audio completo e letreiro
-    vf_text = (
-        "drawtext=text='HISTÓRIA DE TERROR':fontcolor=white:fontsize=50:x=(w-text_w)/2:y=240:box=1:boxcolor=black@0.8:boxborderw=14,"
-        f"drawtext=text='{titulo[:26]}':fontcolor=yellow:fontsize=44:x=(w-text_w)/2:y=330:box=1:boxcolor=black@0.85:boxborderw=14"
+    # 5. Gera trilha de suspense ambiente sutil de fundo
+    subprocess.run([
+        "ffmpeg", "-y", "-f", "lavfi",
+        "-i", "sine=frequency=55:duration=180",
+        "-af", "volume=0.15",
+        "trilha_drone.mp3"
+    ], check=True)
+
+    # 6. Concatena com letreiro superior de impacto
+    titulo_topo = historia["titulo"][:24].replace("'", "")
+    vf_final = (
+        "drawtext=text='CAUSOS E MISTERIOS':fontcolor=red:fontsize=42:x=(w-text_w)/2:y=180:box=1:boxcolor=black@0.85:boxborderw=12,"
+        f"drawtext=text='{titulo_topo}':fontcolor=yellow:fontsize=48:x=(w-text_w)/2:y=250:box=1:boxcolor=black@0.9:boxborderw=14"
     )
 
-    cmd_final = [
+    cmd_concat = [
         "ffmpeg", "-y",
-        "-f", "concat", "-safe", "0", "-i", "clips_list.txt",
-        "-i", audio_path,
-        "-vf", vf_text,
-        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+        "-f", "concat", "-safe", "0", "-i", "lista_cenas.txt",
+        "-i", "trilha_drone.mp3",
+        "-filter_complex",
+        f"[0:v]{vf_final}[v];[0:a][1:a]amix=inputs=2:duration=first:weights=1.0 0.15[a]",
+        "-map", "[v]", "-map", "[a]",
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k",
-        "-shortest",
         output_path
     ]
-    res = subprocess.run(cmd_final, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if res.returncode != 0:
-        print("Erro na renderizacao:", res.stderr.decode('utf-8', errors='ignore'))
-        raise RuntimeError("Falha ao gerar o video final")
-        
-    print(f"Video vertical montado com imagens reais a 30 FPS: {output_path}")
+    subprocess.run(cmd_concat, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    print(f"[2/4] Video final renderizado com sucesso: {output_path}")
 
 def upload_youtube(video_path: str, tema: dict):
     print("[3/4] Autenticando com YouTube API...")
@@ -245,7 +268,7 @@ def upload_youtube(video_path: str, tema: dict):
 
     youtube = build("youtube", "v3", credentials=creds)
 
-    print("[4/4] Enviando video de ~2 minutos para o YouTube...")
+    print("[4/4] Enviando video de multiplas cenas para o YouTube Shorts...")
     body = {
         "snippet": {
             "title": tema["titulo"],
@@ -270,12 +293,8 @@ def main():
     tema = random.choice(HISTORIAS)
     print(f"Iniciando producao do video: {tema['titulo']}")
 
-    audio_file = "audio.mp3"
     video_file = "video_final.mp4"
-
-    asyncio.run(gerar_audio(tema["roteiro"], audio_file))
-    imagens = baixar_imagens_commons(tema.get("buscas", []))
-    montar_video(audio_file, video_file, tema["titulo"], imagens)
+    asyncio.run(montar_cenas_video(tema, video_file))
     upload_youtube(video_file, tema)
 
 if __name__ == '__main__':

@@ -137,38 +137,89 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
             
     raise RuntimeError("Não foi possível baixar o vídeo em nenhuma das rotas disponíveis.")
 
-def editar_video_shorts(input_path, output_path="video_shorts_final.mp4"):
+def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_gancho=""):
     """
-    Edita o vídeo para YouTube Shorts com transformação visual:
-    - Enquadramento dinâmico com zoom suave (~6%) para focar a cena e evitar marcas/bordas
-    - Ajuste de cor, nitidez e contraste cinematográfico
-    - Preserva 100% do áudio original, clímax e timing da piada
+    Edita o vídeo para YouTube Shorts no formato profissional Split-Screen:
+    - Topo (720x580): Vídeo principal do meme com zoom e cores calibradas.
+    - Centro (720x120): Faixa profissional de ponta a ponta com legenda de acordo com o vídeo.
+    - Base (720x580): O rapaz dando risada em loop sincronizado.
+    - Áudio: Preserva 100% o áudio e timing original do vídeo.
+    - Duração: Corta exatamente no final do meme original (-shortest).
     """
-    print("Processando edição com zoom e transformação visual para Shorts...")
-    vf_filter = (
-        "scale=768:1366:force_original_aspect_ratio=increase,"
-        "crop=720:1280:(in_w-720)/2:(in_h-1280)/2,"
-        "eq=contrast=1.05:saturation=1.10:brightness=0.01,"
-        "unsharp=3:3:0.6:3:3:0.0"
-    )
-    cmd = [
-        "ffmpeg", "-y",
-        "-i", input_path,
-        "-vf", vf_filter,
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "21",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "160k",
-        "-ar", "44100",
-        "-ac", "2",
-        output_path
-    ]
+    print(f"Processando edição profissional Split-Screen (Gancho: '{texto_gancho}')...")
+    
+    import textwrap
+    frase_limpa = (texto_gancho or "QUANDO VOCÊ MENOS ESPERA KKKK 😂").upper().strip()
+    linhas = textwrap.wrap(frase_limpa, width=28)
+    texto_formatado = "\n".join(linhas[:3])
+    txt_temp_file = "/tmp/middle_text.txt"
+    with open(txt_temp_file, "w", encoding="utf-8") as tf:
+        tf.write(texto_formatado)
+        
+    font_arg = ""
+    for fp in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]:
+        if os.path.exists(fp):
+            font_arg = f"fontfile={fp}:"
+            break
+
+    reaction_path = os.path.join(os.path.dirname(__file__), "assets", "reacao_rindo.mp4")
+    if not os.path.exists(reaction_path):
+        reaction_path = "assets/reacao_rindo.mp4"
+        
+    if os.path.exists(reaction_path):
+        print(f"Usando vídeo de reação do rapaz rindo: {reaction_path}")
+        filter_complex = (
+            "[0:v]scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:(in_h-580)/2,eq=contrast=1.06:saturation=1.12[top];"
+            "[1:v]scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:(in_h-580)/2[bot];"
+            "color=c=0x111111:s=720x120[mid];"
+            f"[mid]drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=yellow:fontsize=32:x=(w-text_w)/2:y=(h-text_h)/2:borderw=2:bordercolor=black:line_spacing=8[mid_txt];"
+            "[top][mid_txt][bot]vstack=inputs=3[outv]"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", input_path,
+            "-stream_loop", "-1", "-i", reaction_path,
+            "-filter_complex", filter_complex,
+            "-map", "[outv]",
+            "-map", "0:a?",
+            "-c:v", "libx264",
+            "-preset", "fast",
+            "-crf", "21",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "160k",
+            "-ar", "44100",
+            "-shortest",
+            output_path
+        ]
+    else:
+        print("Aviso: reaction_path não encontrado, usando edição dinâmica padrão com legenda.")
+        vf = (
+            "scale=768:1366:force_original_aspect_ratio=increase,"
+            "crop=720:1280:(in_w-720)/2:(in_h-1280)/2,"
+            "eq=contrast=1.06:saturation=1.12:brightness=0.01,"
+            f"drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=yellow:fontsize=36:x=(w-text_w)/2:y=140:box=1:boxcolor=black@0.75:boxborderw=14:borderw=2:bordercolor=black"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", input_path,
+            "-vf", vf,
+            "-c:v", "libx264",
+            "-preset", "fast",
+            "-crf", "21",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "160k",
+            "-ar", "44100",
+            output_path
+        ]
+
     subprocess.run(cmd, check=True)
     tam_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"Vídeo renderizado com transformação concluída: {output_path} ({tam_mb:.2f} MB)")
+    print(f"Vídeo renderizado com sucesso: {output_path} ({tam_mb:.2f} MB)")
     return output_path
+
 
 def extrair_thumbnail(video_path, output_path="thumb_humor.jpg"):
     """Extrai um frame representativo para thumbnail atraente."""
@@ -236,7 +287,13 @@ def gerar_metadados_humor(video_obj, indice=1):
         "comédia", "kwai", "tik tok"
     ]
     
-    return titulo, descricao, tags
+    # Frase gancho para a faixa central entre os dois vídeos
+    if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
+        frase_gancho = caption_clean[:55].strip()
+    else:
+        frase_gancho = titulo_base
+        
+    return titulo, descricao, tags, frase_gancho
 
 # ==========================================
 # UPLOAD NO YOUTUBE (DATA API V3)
@@ -343,14 +400,17 @@ def main():
     # 1. Download
     raw_path = baixar_video_kwai(video_escolhido, "/tmp/kwai_raw.mp4")
 
-    # 2. Edição
-    final_path = editar_video_shorts(raw_path, "/tmp/kwai_shorts.mp4")
+    # 2. Metadados e Legenda Engraçada de acordo com o vídeo
+    titulo, descricao, tags, frase_gancho = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)
+    print(f"Título: {titulo}")
+    print(f"Legenda Central (Gancho): {frase_gancho}")
+    print(f"Tags: {tags}")
 
-    # 3. Thumbnail
+    # 3. Edição Profissional Split-Screen (Vídeo em cima, Legenda no meio, Rapaz rindo embaixo)
+    final_path = editar_video_shorts(raw_path, "/tmp/kwai_shorts.mp4", texto_gancho=frase_gancho)
+
+    # 4. Thumbnail
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")
-
-    # 4. Metadados
-    titulo, descricao, tags = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)
     print(f"Título: {titulo}")
     print(f"Tags: {tags}")
 

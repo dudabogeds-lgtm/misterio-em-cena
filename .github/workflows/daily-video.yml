@@ -53,5 +53,5 @@ jobs:
           git config --global user.name "Robo de Humor"
           git config --global user.email "bot@humor.com"
           git add historico.json || true
-          git commit -m "Auto: atualizar historico de videos postados [skip ci]" || true
+          git commit -m "Auto: atualizar historico de videos postados" || true
           git push || true

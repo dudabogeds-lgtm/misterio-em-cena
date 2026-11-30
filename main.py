@@ -67,25 +67,30 @@ def extrair_videos_kwai(username=KWAI_USER_PADRAO):
     end_idx = html.find("</script>", idx)
     script_content = html[idx:end_idx]
 
-    node_script = f"""
-    global.window = {{}};
-    {script_content};
-    process.stdout.write(JSON.stringify(window.__NUXT__));
-    """
-    
+    temp_file = "/tmp/kwai_eval.js"
+    with open(temp_file, "w", encoding="utf-8") as f_tmp:
+        f_tmp.write("global.window = {};\n")
+        f_tmp.write(script_content)
+        f_tmp.write("\nprocess.stdout.write(JSON.stringify(window.__NUXT__));\n")
     try:
         proc = subprocess.run(
-            ["node", "-e", node_script],
+            ["node", temp_file],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=15,
+            timeout=20,
             check=True
         )
         data = json.loads(proc.stdout)
     except Exception as e:
         print(f"Erro ao avaliar estrutura do Kwai via Node.js: {e}")
         return []
+    finally:
+        if os.path.exists(temp_file):
+            try:
+                os.remove(temp_file)
+            except Exception:
+                pass
 
     videos = []
     def buscar_videos_recursivo(obj):

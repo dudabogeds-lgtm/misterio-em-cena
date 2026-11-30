@@ -137,6 +137,60 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
             
     raise RuntimeError("Não foi possível baixar o vídeo em nenhuma das rotas disponíveis.")
 
+def detectar_regiao_meme(video_path):
+    """
+    Detecta se o vídeo baixado do Kwai possui tela dividida (com pessoa rindo,
+    apresentador ou legenda externa) e recorta com precisão cirúrgica apenas
+    a cena engraçada (o meme original), eliminando a pessoa rindo do topo ou da base.
+    """
+    try:
+        from PIL import Image
+        import numpy as np
+        
+        f1_path = "/tmp/det_frame_1.jpg"
+        f2_path = "/tmp/det_frame_2.jpg"
+        subprocess.run(["ffmpeg", "-y", "-ss", "1", "-i", video_path, "-vframes", "1", f1_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["ffmpeg", "-y", "-ss", "3", "-i", video_path, "-vframes", "1", f2_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        
+        if not (os.path.exists(f1_path) and os.path.exists(f2_path)):
+            return None
+            
+        im1 = np.array(Image.open(f1_path))
+        im2 = np.array(Image.open(f2_path))
+        h, w, _ = im1.shape
+        
+        diff = np.abs(im1.astype(float) - im2.astype(float)).mean(axis=2)
+        
+        # Procura por linhas de divisão horizontais entre 25% e 75% da altura
+        min_y = int(h * 0.25)
+        max_y = int(h * 0.75)
+        row_diff = np.abs(im1[min_y+1:max_y+1, :, :].astype(float) - im1[min_y:max_y, :, :].astype(float)).mean(axis=(1,2))
+        best_split_rel = np.argmax(row_diff)
+        split_y = min_y + best_split_rel
+        split_strength = row_diff[best_split_rel]
+        
+        top_motion = diff[:split_y, :].mean()
+        bot_motion = diff[split_y:, :].mean()
+        
+        print(f"Análise de split screen: linha em y={split_y} (força={split_strength:.1f}) | Movimento Topo={top_motion:.2f} | Base={bot_motion:.2f}")
+        
+        # Se houver corte divisor evidente ou grande diferença de movimento entre topo e base
+        if split_strength > 14 or abs(top_motion - bot_motion) > 10:
+            if top_motion > bot_motion:
+                print(f"-> Isolando meme na parte SUPERIOR (0..{split_y}). Cortando fora a base.")
+                cw = w - (w % 2)
+                ch = split_y - (split_y % 2)
+                return (0, 0, cw, ch)
+            else:
+                print(f"-> Isolando meme na parte INFERIOR ({split_y}..{h}). Cortando fora a pessoa rindo do topo!")
+                cw = w - (w % 2)
+                ch = (h - split_y) - ((h - split_y) % 2)
+                return (0, split_y, cw, ch)
+    except Exception as e:
+        print(f"Aviso na detecção automática de região de meme: {e}")
+        
+    return None
+
 def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_gancho=""):
     """
     Edita o vídeo para YouTube Shorts no formato profissional Split-Screen sincronizado:
@@ -183,10 +237,19 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
     if not os.path.exists(reaction_path):
         reaction_path = "assets/reacao_rindo.mp4"
         
+    # Detecta e isola a cena engraçada pura, removendo pessoas rindo adicionadas em outras redes
+    crop_info = detectar_regiao_meme(input_path)
+    if crop_info:
+        cx, cy, cw, ch = crop_info
+        print(f"Aplicando recorte cirúrgico: meme puro isolado ({cw}x{ch} em x={cx}, y={cy})")
+        crop_prefix = f"crop={cw}:{ch}:{cx}:{cy},"
+    else:
+        crop_prefix = ""
+
     if os.path.exists(reaction_path):
         print(f"Usando vídeo de reação do rapaz rindo: {reaction_path}")
         filter_complex = (
-            "[0:v]split=2[main][bg];[bg]scale=720:580:force_original_aspect_ratio=increase,crop=720:580,boxblur=25:5[bg_blur];[main]scale=720:580:force_original_aspect_ratio=decrease,eq=contrast=1.05:saturation=1.10[fg];[bg_blur][fg]overlay=(W-w)/2:(H-h)/2[top];"
+            f"[0:v]{crop_prefix}split=2[main][bg];[bg]scale=720:580:force_original_aspect_ratio=increase,crop=720:580,boxblur=25:5[bg_blur];[main]scale=720:580:force_original_aspect_ratio=decrease,eq=contrast=1.05:saturation=1.10[fg];[bg_blur][fg]overlay=(W-w)/2:(H-h)/2[top];"
             f"[1:v]trim=start=0.0:end=7.6,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={watch_dur:.2f},setpts=PTS-STARTPTS[bot_w];"
             f"[2:v]trim=start=7.8:end=14.3,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={laugh_dur:.2f},setpts=PTS-STARTPTS[bot_l];"
             "[bot_w][bot_l]concat=n=2:v=1:a=0[bot];"

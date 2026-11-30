@@ -139,19 +139,20 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
 
 def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_gancho=""):
     """
-    Edita o vídeo para YouTube Shorts no formato profissional Split-Screen:
+    Edita o vídeo para YouTube Shorts no formato profissional Split-Screen sincronizado:
     - Topo (720x580): Vídeo principal do meme com zoom e cores calibradas.
-    - Centro (720x120): Faixa profissional de ponta a ponta com legenda de acordo com o vídeo.
-    - Base (720x580): O rapaz dando risada em loop sincronizado.
+    - Centro (720x120): Faixa profissional de ponta a ponta com legenda chamativa amarela.
+    - Base (720x580): Rapaz acompanhando o vídeo com atenção e caindo na risada no momento certo (final/clímax).
     - Áudio: Preserva 100% o áudio e timing original do vídeo.
     - Duração: Corta exatamente no final do meme original (-shortest).
     """
-    print(f"Processando edição profissional Split-Screen (Gancho: '{texto_gancho}')...")
+    print(f"Processando edição profissional Split-Screen sincronizada (Gancho: '{texto_gancho}')...")
     
+    # 1. Preparar texto para a faixa central
     import textwrap
     frase_limpa = (texto_gancho or "QUANDO VOCÊ MENOS ESPERA KKKK 😂").upper().strip()
     linhas = textwrap.wrap(frase_limpa, width=28)
-    texto_formatado = "\n".join(linhas[:3])
+    texto_formatado = chr(10).join(linhas[:3])
     txt_temp_file = "/tmp/middle_text.txt"
     with open(txt_temp_file, "w", encoding="utf-8") as tf:
         tf.write(texto_formatado)
@@ -163,6 +164,21 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
             font_arg = f"fontfile={fp}:"
             break
 
+    # 2. Obter duração do meme para sincronizar a risada no clímax final
+    try:
+        dur_cmd = [
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", input_path
+        ]
+        dur = float(subprocess.check_output(dur_cmd).decode().strip())
+    except Exception as e:
+        print(f"Aviso ao obter duração: {e}. Usando padrão 20s.")
+        dur = 20.0
+
+    laugh_dur = min(6.5, max(3.5, dur * 0.25))
+    watch_dur = max(0.5, dur - laugh_dur)
+    print(f"Sincronização: Acompanhando por {watch_dur:.1f}s | Risada no final por {laugh_dur:.1f}s")
+
     reaction_path = os.path.join(os.path.dirname(__file__), "assets", "reacao_rindo.mp4")
     if not os.path.exists(reaction_path):
         reaction_path = "assets/reacao_rindo.mp4"
@@ -171,7 +187,9 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
         print(f"Usando vídeo de reação do rapaz rindo: {reaction_path}")
         filter_complex = (
             "[0:v]scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:(in_h-580)/2,eq=contrast=1.06:saturation=1.12[top];"
-            "[1:v]scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:(in_h-580)/2[bot];"
+            f"[1:v]trim=start=0.0:end=7.6,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={watch_dur:.2f},setpts=PTS-STARTPTS[bot_w];"
+            f"[2:v]trim=start=7.8:end=14.3,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={laugh_dur:.2f},setpts=PTS-STARTPTS[bot_l];"
+            "[bot_w][bot_l]concat=n=2:v=1:a=0[bot];"
             "color=c=0x111111:s=720x120[mid];"
             f"[mid]drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=yellow:fontsize=32:x=(w-text_w)/2:y=(h-text_h)/2:borderw=2:bordercolor=black:line_spacing=8[mid_txt];"
             "[top][mid_txt][bot]vstack=inputs=3[outv]"
@@ -179,7 +197,8 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
         cmd = [
             "ffmpeg", "-y",
             "-i", input_path,
-            "-stream_loop", "-1", "-i", reaction_path,
+            "-stream_loop", "10", "-i", reaction_path,
+            "-stream_loop", "5", "-i", reaction_path,
             "-filter_complex", filter_complex,
             "-map", "[outv]",
             "-map", "0:a?",
@@ -217,7 +236,7 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
 
     subprocess.run(cmd, check=True)
     tam_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"Vídeo renderizado com sucesso: {output_path} ({tam_mb:.2f} MB)")
+    print(f"Vídeo renderizado com sucesso no formato Split-Screen: {output_path} ({tam_mb:.2f} MB)")
     return output_path
 
 

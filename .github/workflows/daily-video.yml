@@ -1,22 +1,21 @@
-name: Publicador Diario de Shorts (3x ao dia)
+name: Publicador Automatico de Humor Kwai -> YouTube Shorts
 
 on:
   schedule:
-    # 11:00 horario de Brasilia (14:00 UTC) - Short #1
-    - cron: '5 14 * * *'
-    # 16:00 horario de Brasilia (19:00 UTC) - Short #2
-    - cron: '5 19 * * *'
-    # 20:00 horario de Brasilia (23:00 UTC) - Short #3
-    - cron: '5 23 * * *'
+    # 4 publicações por dia (Horário de Brasília: 09:05, 13:05, 17:05, 21:05)
+    - cron: '5 12 * * *'  # 09:05 BRT
+    - cron: '5 16 * * *'  # 13:05 BRT
+    - cron: '5 20 * * *'  # 17:05 BRT
+    - cron: '5 0 * * *'   # 21:05 BRT
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  generate-and-post-short:
+  publish-kwai-short:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
       - name: Baixar repositorio
@@ -27,26 +26,31 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Instalar FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Instalar Dependencias
+      - name: Instalar Dependencias Python
         run: pip install -r requirements.txt
 
-      - name: Gerar e Publicar Short (2 Minutos Inedito)
+      - name: Executar Publicador de Humor (Kwai -> YouTube)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python main.py --type short
+        run: python main.py
 
       - name: Salvar historico no repositorio
         if: always()
         run: |
-          git config --global user.name "Robo de Misterios"
-          git config --global user.email "bot@misterioemcena.com"
+          git config --global user.name "Robo de Humor"
+          git config --global user.email "bot@humor.com"
           git add historico.json || true
-          git commit -m "Auto: registrar historico de short [skip ci]" || true
+          git commit -m "Auto: atualizar historico de videos postados [skip ci]" || true
           git push || true

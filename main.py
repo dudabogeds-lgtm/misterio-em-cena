@@ -139,27 +139,35 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
 
 def editar_video_shorts(input_path, output_path="video_shorts_final.mp4"):
     """
-    Edita o vídeo para padrão YouTube Shorts (vertical 720x1280),
-    mantendo 100% da ação, timing da comédia e nitidez de som/imagem.
+    Edita o vídeo para YouTube Shorts com transformação visual:
+    - Enquadramento dinâmico com zoom suave (~6%) para focar a cena e evitar marcas/bordas
+    - Ajuste de cor, nitidez e contraste cinematográfico
+    - Preserva 100% do áudio original, clímax e timing da piada
     """
-    print("Processando edição otimizada para YouTube Shorts...")
+    print("Processando edição com zoom e transformação visual para Shorts...")
+    vf_filter = (
+        "scale=768:1366:force_original_aspect_ratio=increase,"
+        "crop=720:1280:(in_w-720)/2:(in_h-1280)/2,"
+        "eq=contrast=1.05:saturation=1.10:brightness=0.01,"
+        "unsharp=3:3:0.6:3:3:0.0"
+    )
     cmd = [
         "ffmpeg", "-y",
         "-i", input_path,
-        "-vf", "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2:color=black,eq=contrast=1.04:saturation=1.08",
+        "-vf", vf_filter,
         "-c:v", "libx264",
         "-preset", "fast",
-        "-crf", "22",
+        "-crf", "21",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
-        "-b:a", "128k",
+        "-b:a", "160k",
         "-ar", "44100",
         "-ac", "2",
         output_path
     ]
     subprocess.run(cmd, check=True)
     tam_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"Vídeo renderizado com sucesso: {output_path} ({tam_mb:.2f} MB)")
+    print(f"Vídeo renderizado com transformação concluída: {output_path} ({tam_mb:.2f} MB)")
     return output_path
 
 def extrair_thumbnail(video_path, output_path="thumb_humor.jpg"):

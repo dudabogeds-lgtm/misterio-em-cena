@@ -186,7 +186,7 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
     if os.path.exists(reaction_path):
         print(f"Usando vídeo de reação do rapaz rindo: {reaction_path}")
         filter_complex = (
-            "[0:v]scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:(in_h-580)/2,eq=contrast=1.06:saturation=1.12[top];"
+            "[0:v]split=2[main][bg];[bg]scale=720:580:force_original_aspect_ratio=increase,crop=720:580,boxblur=25:5[bg_blur];[main]scale=720:580:force_original_aspect_ratio=decrease,eq=contrast=1.05:saturation=1.10[fg];[bg_blur][fg]overlay=(W-w)/2:(H-h)/2[top];"
             f"[1:v]trim=start=0.0:end=7.6,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={watch_dur:.2f},setpts=PTS-STARTPTS[bot_w];"
             f"[2:v]trim=start=7.8:end=14.3,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={laugh_dur:.2f},setpts=PTS-STARTPTS[bot_l];"
             "[bot_w][bot_l]concat=n=2:v=1:a=0[bot];"

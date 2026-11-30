@@ -248,29 +248,32 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
 
     if os.path.exists(reaction_path):
         print(f"Usando vídeo de reação do rapaz rindo: {reaction_path}")
+        # Layout Full HD 1080x1920 profissional: Topo (1080x870), Faixa central (1080x180), Reação (1080x870)
         filter_complex = (
-            f"[0:v]{crop_prefix}split=2[main][bg];[bg]scale=720:580:force_original_aspect_ratio=increase,crop=720:580,boxblur=25:5[bg_blur];[main]scale=720:580:force_original_aspect_ratio=decrease,eq=contrast=1.05:saturation=1.10[fg];[bg_blur][fg]overlay=(W-w)/2:(H-h)/2[top];"
-            f"[1:v]trim=start=0.0:end=7.6,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={watch_dur:.2f},setpts=PTS-STARTPTS[bot_w];"
-            f"[2:v]trim=start=7.8:end=14.3,setpts=PTS-STARTPTS,scale=720:580:force_original_aspect_ratio=increase,crop=720:580:(in_w-720)/2:20,trim=duration={laugh_dur:.2f},setpts=PTS-STARTPTS[bot_l];"
-            "[bot_w][bot_l]concat=n=2:v=1:a=0[bot];"
-            "color=c=0x111111:s=720x120[mid];"
-            f"[mid]drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=yellow:fontsize=32:x=(w-text_w)/2:y=(h-text_h)/2:borderw=2:bordercolor=black:line_spacing=8[mid_txt];"
+            f"[0:v]{crop_prefix}split=2[main][bg];"
+            "[bg]scale=1080:870:force_original_aspect_ratio=increase,crop=1080:870,boxblur=25:5[bg_blur];"
+            "[main]scale=1080:870:force_original_aspect_ratio=decrease,eq=contrast=1.05:saturation=1.08[fg];"
+            "[bg_blur][fg]overlay=(W-w)/2:(H-h)/2[top];"
+            f"[1:v]trim=start=0.0:end=7.6,setpts=PTS-STARTPTS,loop=loop=-1:size=456:start=0,trim=duration={watch_dur:.2f},setpts=PTS-STARTPTS[bot_w];"
+            f"[1:v]trim=start=7.8:end=14.3,setpts=PTS-STARTPTS,loop=loop=-1:size=390:start=0,trim=duration={laugh_dur:.2f},setpts=PTS-STARTPTS[bot_l];"
+            "[bot_w][bot_l]concat=n=2:v=1:a=0,scale=1080:870:force_original_aspect_ratio=increase,crop=1080:870:(in_w-1080)/2:0[bot];"
+            "color=c=0x111114:s=1080x180[mid];"
+            f"[mid]drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=0xFFEE00:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2:borderw=3:bordercolor=black:line_spacing=10[mid_txt];"
             "[top][mid_txt][bot]vstack=inputs=3[outv]"
         )
         cmd = [
             "ffmpeg", "-y",
             "-i", input_path,
-            "-stream_loop", "10", "-i", reaction_path,
-            "-stream_loop", "5", "-i", reaction_path,
+            "-i", reaction_path,
             "-filter_complex", filter_complex,
             "-map", "[outv]",
             "-map", "0:a?",
             "-c:v", "libx264",
             "-preset", "fast",
-            "-crf", "21",
+            "-crf", "20",
             "-pix_fmt", "yuv420p",
             "-c:a", "aac",
-            "-b:a", "160k",
+            "-b:a", "192k",
             "-ar", "44100",
             "-shortest",
             output_path

@@ -425,7 +425,7 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
             "categoryId": "23" # 23 = Comedy no YouTube
         },
         "status": {
-            "privacyStatus": "public",
+            "privacyStatus": os.getenv("YOUTUBE_PRIVACY_STATUS", "unlisted"),
             "selfDeclaredMadeForKids": False
         }
     }

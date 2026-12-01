@@ -1,1 +1,48 @@
-# Workflow de terror longo desativado conforme solicitado pelo usuario.
+name: Publicador Automatico de Video Longo (Compilacao 7-8 min)
+
+on:
+  schedule:
+    # 1 publicação diária de vídeo longo (Horário de Brasília: 19:05 BRT / 22:05 UTC)
+    - cron: '5 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-long-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Instalar Dependencias Python
+        run: pip install -r requirements.txt
+
+      - name: Executar Compilacao Longa (7 a 8 minutos)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python compilacao_longa.py
+
+      - name: Salvar historico no repositorio
+        if: always()
+        run: |
+          git config --global user.name "Robo de Humor"
+          git config --global user.email "bot@humor.com"
+          git add historico.json || true
+          git commit -m "Auto: atualizar historico de video longo postado" || true
+          git push || true

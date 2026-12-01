@@ -544,7 +544,11 @@ def gerar_metadados_humor(video_obj, indice=1):
         f"{titulo_base}\n\n"
         f"😂 Os melhores memes e vídeos mais engraçados da internet todos os dias!\n\n"
         f"👍 Gostou? Deixe seu LIKE e se INSCREVA no canal para não perder nenhuma risada!\n"
-        f"💬 Deixa nos comentários qual foi a sua reação assistindo esse vídeo!\n\n"
+        f"💬 Deixe nos comentários qual foi a sua reação assistindo esse vídeo!\n\n"
+        f"📌 Aviso de Direitos e Créditos:\n"
+        f"Este canal é dedicado ao entretenimento e à curadoria dos melhores momentos da web.\n"
+        f"Todos os direitos de imagem e áudio pertencem aos seus respectivos criadores.\n"
+        f"Caso seja o detentor dos direitos de algum conteúdo e deseje créditos ou remoção, entre em contato conosco.\n\n"
         f"{hashtags_bloco}"
     )
     

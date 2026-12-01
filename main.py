@@ -173,7 +173,7 @@ def gerar_narracao_abertura(subtitulo="", caption="", output_path="/tmp/narracao
     else:
         texto = random.choice(frases_virais)
 
-    print(f'Gerando narracao contextual neural: {texto}')
+    print(f"Gerando narracao contextual neural: {texto}")
     async def _falar():
         comm = edge_tts.Communicate(texto, "pt-BR-AntonioNeural")
         await comm.save(output_path)
@@ -371,9 +371,9 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     3. Embaixo (720x610): Vídeo engraçado do Kwai
     4. Áudio: Narração neural contextual no início + áudio original do Kwai sincronizado
     """
-    print(f'Iniciando edicao profissional (Texto: {texto_principal} | Sub: {subtitulo})...')
+    print(f"Iniciando edicao profissional (Texto: {texto_principal} | Sub: {subtitulo})...")
     duracao_total = obter_duracao_video(input_path)
-    print(f'Duracao do video da piada: {duracao_total:.2f}s')
+    print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
     # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
@@ -501,25 +501,10 @@ def gerar_metadados_humor(video_obj, indice=1):
         "O BRASILEIRO PRECISA SER ESTUDADO KKKK 🇧🇷😂",
         "EU NÃO TAVA ESPERANDO POR ESSE FINAL 😭🤣",
         "TENTE NÃO RIR COM ESSE VÍDEO KKKK 😂",
-        "A CARA DELE NO FINAL FOI O AUGE 🤣"
-    ]
-    
-    if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
-        titulo_base = caption_clean[:65].strip()
-    else:
-        titulo_base = random.choice(titulos_criativos)
-        
-    titulo = f"{titulo_base} #shorts"
-    descricao = (
-        f"{titulo_base}\n\n"
-        f"Os vídeos mais engraçados e os melhores memes da internet todos os dias!\n"
-        f"Deixe seu like e inscreva-se para mais risadas diárias.\n\n"
-        f"#shorts #humor #comedia #memes #engraçado #risos #comédia #viral #videosengracados"
-    )
-    tags = [
-        "shorts", "humor", "comedia", "memes", "engraçado", "viral",
-        "risadas", "tente nao rir", "meme brasil", "videos engraçados",
-        "comédia", "kwai", "tik tok"
+        "A CARA DELE NO FINAL FOI O AUGE 🤣",
+        "ESSA É PRA ACABAR COM O DIA KKKK 😂",
+        "IMPOSSÍVEL ASSISTIR SEM DAR RISADA 🤣",
+        "OLHA O NÍVEL DESSA CRIATURA KKKK 💀😂"
     ]
     
     pares_virais = [
@@ -534,20 +519,46 @@ def gerar_metadados_humor(video_obj, indice=1):
     ]
     
     if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
-        titulo_base = caption_clean[:65].strip()
+        titulo_base = caption_clean[:55].strip()
         texto_principal = "OLHA O QUE ACONTECEU NO VÍDEO"
         subtitulo = caption_clean[:40].strip()
     else:
         par = random.choice(pares_virais)
         texto_principal = par[0]
         subtitulo = par[1]
-        titulo_base = f"{texto_principal}! 😂"
+        titulo_base = random.choice(titulos_criativos)
         
+    # Título viral com múltiplas hashtags recomendadas pelo YouTube
+    titulo = f"{titulo_base} #shorts #viral #humor #memes"
+    if len(titulo) > 95:
+        titulo = f"{titulo_base[:55]} #shorts #viral #humor"
+        
+    # Pacote completo de hashtags virais de alto engajamento no YouTube
+    hashtags_bloco = (
+        "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "
+        "#comédia #videosengracados #tentenaorir #rindomuito #memebr #memesbrasil "
+        "#brasil #explorar #fyp #foryou #viralvideo #status #piadas #shortsfeed"
+    )
+    
+    descricao = (
+        f"{titulo_base}\n\n"
+        f"😂 Os melhores memes e vídeos mais engraçados da internet todos os dias!\n\n"
+        f"👍 Gostou? Deixe seu LIKE e se INSCREVA no canal para não perder nenhuma risada!\n"
+        f"💬 Deixa nos comentários qual foi a sua reação assistindo esse vídeo!\n\n"
+        f"{hashtags_bloco}"
+    )
+    
+    tags = [
+        "shorts", "short", "youtube shorts", "humor", "comedia", "comédia",
+        "memes", "memes brasil", "videos engraçados", "vídeos engraçados",
+        "tente não rir", "tente nao rir", "risadas", "engraçado", "engracado",
+        "viral", "vídeo viral", "piadas", "meme", "memes engraçados",
+        "kwai humor", "tiktok humor", "videos de comedia", "rindo alto",
+        "melhores memes", "brasil humor", "momentos engraçados"
+    ]
+    
     return titulo, descricao, tags, texto_principal, subtitulo
 
-# ==========================================
-# UPLOAD NO YOUTUBE (DATA API V3)
-# ==========================================
 def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build

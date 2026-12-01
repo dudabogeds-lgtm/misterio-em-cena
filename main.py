@@ -190,26 +190,28 @@ def gerar_narracao_abertura(subtitulo="", caption="", output_path="/tmp/narracao
 def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/topo_reacao.mp4"):
     """
     Cria a faixa superior do Shorts:
-    - O rapaz de fone fica estático/parado no início prestando atenção.
-    - No momento do clímax (final do vídeo), ele se move e dá risada gostosa.
+    - O rapaz de fone fica totalmente parado/estático no início, focado e prestando atenção.
+    - No clímax final (últimos segundos), ele gargalha intensamente e se mexe rindo muito.
     """
     if duracao_total > 10.0:
-        t_laugh_duration = min(6.0, duracao_total * 0.35)
+        t_laugh_duration = min(5.5, max(3.0, duracao_total * 0.30))
         t_still_duration = duracao_total - t_laugh_duration
     else:
-        t_still_duration = max(1.0, duracao_total * 0.5)
+        t_still_duration = max(1.0, duracao_total * 0.60)
         t_laugh_duration = duracao_total - t_still_duration
 
+    # Frame parado com o rapaz prestando atencao e boca fechada (segundo 00:00:01.5)
     still_img = "/tmp/reacao_still.png"
     subprocess.run(
-        ["ffmpeg", "-y", "-ss", "00:00:00", "-i", reacao_path, "-vframes", "1", still_img],
+        ["ffmpeg", "-y", "-ss", "00:00:01.5", "-i", reacao_path, "-vframes", "1", still_img],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
     )
 
+    # Trecho exato da gargalhada e risada solta (inicia aos 00:00:08)
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-t", str(t_still_duration), "-i", still_img,
-        "-ss", "00:00:02", "-t", str(t_laugh_duration), "-i", reacao_path,
+        "-ss", "00:00:08", "-t", str(t_laugh_duration), "-i", reacao_path,
         "-filter_complex", "[0:v]fps=30,scale=720:570[v0];[1:v]fps=30,scale=720:570[v1];[v0][v1]concat=n=2:v=1:a=0[v]",
         "-map", "[v]",
         "-c:v", "libx264",

@@ -27,6 +27,9 @@ from main import (
     upload_youtube,
     YOUTUBE_PRIVACY_STATUS
 )
+import asyncio
+import edge_tts
+
 
 DURACAO_MINIMA_SEGUNDOS = 420  # 7 minutos
 DURACAO_MAXIMA_SEGUNDOS = 510  # 8.5 minutos
@@ -43,6 +46,22 @@ def obter_duracao_video(video_path):
         return float(out)
     except Exception:
         return 25.0
+
+
+def gerar_intro_narracao_longa(output_path="/tmp/intro_longa.mp3"):
+    """Gera narração empolgante de introdução para a compilação longa."""
+    texto = "E aí pessoal! Sejam muito bem-vindos à melhor seleção de memes e vídeos engraçados da internet! Prepara a risada e assiste até o final!"
+    print(f'Gerando introducao neural da compilacao: {texto}')
+    async def _falar():
+        comm = edge_tts.Communicate(texto, "pt-BR-AntonioNeural")
+        await comm.save(output_path)
+    try:
+        asyncio.run(_falar())
+        if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+            return output_path
+    except Exception as e:
+        print(f'Aviso no audio intro: {e}')
+    return None
 
 def formatar_clipe_horizontal(input_path, output_path, texto_principal="", subtitulo=""):
     """

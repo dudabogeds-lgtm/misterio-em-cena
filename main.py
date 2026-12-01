@@ -223,36 +223,43 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
 
 def detectar_linha_divisoria(video_path):
     """
-    Detecta automaticamente a linha de transicao entre os dois paineis (ex: meme e criador)
-    para posicionar a faixa divisoria perfeitamente centralizada entre eles.
+    Detecta automaticamente a linha onde termina o meme de cima do Kwai
+    e comeca o video engracado de baixo, para requadrar com precisao.
     """
     try:
         from PIL import Image
         import numpy as np
-        
+
+        cmd_probe = [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height", "-of", "csv=p=0", video_path
+        ]
+        out_probe = subprocess.check_output(cmd_probe).decode().strip()
+        w_in, h_in = map(int, out_probe.split(","))
+
         f_path = "/tmp/div_detect_frame.jpg"
         subprocess.run(
-            ["ffmpeg", "-y", "-ss", "00:00:02", "-i", video_path, "-vframes", "1", f_path],
+            ["ffmpeg", "-y", "-ss", "00:00:03", "-i", video_path, "-vframes", "1", f_path],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         )
         if not os.path.exists(f_path):
-            return 640
-            
+            return int(h_in * 0.5)
+
         arr = np.array(Image.open(f_path))
         h, w, _ = arr.shape
         min_y = int(h * 0.35)
         max_y = int(h * 0.65)
-        
+
         diffs = np.abs(arr[min_y+1:max_y+1, :, :].astype(float) - arr[min_y:max_y, :, :].astype(float)).mean(axis=(1, 2))
         best_idx = int(np.argmax(diffs))
         best_val = float(diffs[best_idx])
         split_y = min_y + best_idx
-        
-        print(f"Linha de divisao identificada em y={split_y} (forca={best_val:.2f})")
-        return split_y if best_val > 8 else int(h / 2)
+
+        print(f"Linha divisoria detectada em y={split_y} (forca={best_val:.2f}) de altura {h}")
+        return split_y if best_val > 7 else int(h * 0.5)
     except Exception as e:
         print(f"Aviso na deteccao de divisao: {e}. Usando centro padrao.")
-        return 640
+        return 512
 
 
 def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_overlay.png", width=720, height=110):
@@ -364,23 +371,26 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     return out_path
 
 
-def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
+def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4"):
     """
     Edição 100% profissional para YouTube Shorts:
-    1. Topo (720x570): Rapaz de fone congelado até a risada no clímax
+    1. Topo (720x570): Rapaz de fone congelado/olhando até a risada no clímax final
     2. Meio (720x100): Faixa central com bordas douradas, texto chamativo e emojis
-    3. Embaixo (720x610): Vídeo engraçado do Kwai
-    4. Áudio: Introdução neural de 2s ANTES do vídeo + som original 100% limpo da piada
+    3. Embaixo (720x610): SÓ o vídeo engraçado requadrado (meme do Kwai cortado fora!)
+    4. Áudio: Áudio original da piada 100% limpo, sem cortes
     """
-    print(f"Iniciando edicao profissional (Texto: {texto_principal} | Sub: {subtitulo})...")
+    print(f"Iniciando edicao profissional requadrada (Texto: {texto_principal} | Sub: {subtitulo})...")
     duracao_total = obter_duracao_video(input_path)
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
+
+    split_y = detectar_linha_divisoria(input_path)
+    print(f"Requadrando video engracado a partir de y={split_y} para remover meme de cima do Kwai...")
 
     # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
     criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=100)
 
-    # 2. Faixa Superior (Reação do Rapaz com sincronia no clímax)
+    # 2. Faixa Superior (Reacao do Rapaz com sincronia no climax)
     topo_path = "/tmp/topo_reacao.mp4"
     if os.path.exists(reacao_path):
         preparar_faixa_topo_reacao(duracao_total, reacao_path, topo_path)
@@ -390,21 +400,23 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             "-c:v", "libx264", topo_path
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 3. Renderização do Segmento Principal (100% Áudio Original da Piada Limpo)
-    filter_complex_main = (
-        f"[0:v]scale=720:570[top];"
-        f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+    # 3. Composicao FFmpeg: Topo + Banner + Embaixo (CROP do video da piada) + Audio 100% original
+    filter_complex = (
+        f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
+        f"[1:v]crop=in_w:in_h-{split_y}:0:{split_y},"
+        f"scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v]"
     )
-    cmd_main = [
+
+    cmd = [
         "ffmpeg", "-y",
         "-i", topo_path,
         "-i", input_path,
         "-i", banner_path,
-        "-filter_complex", filter_complex_main,
+        "-filter_complex", filter_complex,
         "-map", "[v]",
         "-map", "1:a?",
         "-c:v", "libx264",
@@ -415,69 +427,9 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         "-b:a", "192k",
         "-ar", "44100",
         "-ac", "2",
-        "/tmp/seg_main_final.mp4"
+        output_path
     ]
-    subprocess.run(cmd_main, check=True)
-
-    # 4. Se houver áudio de introdução, cria clipe inicial e concatena antes da piada
-    if intro_audio_path and os.path.exists(intro_audio_path):
-        try:
-            dur_intro = min(max(obter_duracao_video(intro_audio_path), 1.5), 3.0)
-            filter_complex_intro = (
-                f"[0:v]scale=720:570[top];"
-                f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
-                f"color=c=black:s=720x1280:d={dur_intro}:r=30[bg];"
-                f"[bg][top]overlay=0:0[b1];"
-                f"[b1][bot]overlay=0:670[b2];"
-                f"[b2][2:v]overlay=0:570[v]"
-            )
-            cmd_intro = [
-                "ffmpeg", "-y",
-                "-i", topo_path,
-                "-i", input_path,
-                "-i", banner_path,
-                "-i", intro_audio_path,
-                "-filter_complex", filter_complex_intro,
-                "-map", "[v]",
-                "-map", "3:a",
-                "-t", str(dur_intro),
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "20",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", "44100",
-                "-ac", "2",
-                "/tmp/seg_intro_final.mp4"
-            ]
-            subprocess.run(cmd_intro, check=True)
-
-            cmd_concat = [
-                "ffmpeg", "-y",
-                "-i", "/tmp/seg_intro_final.mp4",
-                "-i", "/tmp/seg_main_final.mp4",
-                "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
-                "-map", "[v]",
-                "-map", "[a]",
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "20",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", "44100",
-                "-ac", "2",
-                output_path
-            ]
-            subprocess.run(cmd_concat, check=True)
-            print("Video com introducao autoral e piada pura concatenados com sucesso!")
-            return output_path
-        except Exception as e_intro:
-            print(f"Aviso ao renderizar introducao ({e_intro}), mantendo o video principal sem cortes.")
-
-    import shutil
-    shutil.move("/tmp/seg_main_final.mp4", output_path)
+    subprocess.run(cmd, check=True)
     return output_path
 
 def extrair_thumbnail(video_path, output_path="thumb_humor.jpg"):
@@ -724,22 +676,12 @@ def main():
     print(f"Subtítulo / Contexto: {subtitulo}")
     print(f"Tags: {tags}")
 
-    # 4. Geração de Introdução com Voz Neural Expressiva (Não Robótica)
-    intro_audio_path = "/tmp/intro_audio_thalita.mp3"
-    tem_intro = curadoria_ia.sintetizar_fala(textos_autorais["intro_fala"], intro_audio_path)
-    if tem_intro:
-        print(f"Introdução neural criada: '{textos_autorais['intro_fala']}'")
-    else:
-        print("Aviso: Falha ao gerar voz neural, prosseguindo com áudio 100% da piada.")
-        intro_audio_path = None
-
-    # 5. Edição Profissional: Intro Autoral + Piada com Áudio 100% Limpo
+    # 4. Edição Profissional: Rapaz de fone no topo + Faixa Central + Vídeo engraçado requadrado embaixo
     final_path = editar_video_shorts(
         raw_path,
         "/tmp/kwai_shorts.mp4",
         texto_principal=texto_principal,
-        subtitulo=subtitulo,
-        intro_audio_path=intro_audio_path
+        subtitulo=subtitulo
     )
 
     # 4. Thumbnail

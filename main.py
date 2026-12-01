@@ -174,18 +174,14 @@ def detectar_regiao_meme(video_path):
         
         print(f"Análise de split screen: linha em y={split_y} (força={split_strength:.1f}) | Movimento Topo={top_motion:.2f} | Base={bot_motion:.2f}")
         
-        # Se houver corte divisor evidente ou grande diferença de movimento entre topo e base
-        if split_strength > 14 or abs(top_motion - bot_motion) > 10:
-            if top_motion > bot_motion:
-                print(f"-> Isolando meme na parte SUPERIOR (0..{split_y}). Cortando fora a base.")
-                cw = w - (w % 2)
-                ch = split_y - (split_y % 2)
-                return (0, 0, cw, ch)
-            else:
-                print(f"-> Isolando meme na parte INFERIOR ({split_y}..{h}). Cortando fora a pessoa rindo do topo!")
-                cw = w - (w % 2)
-                ch = (h - split_y) - ((h - split_y) % 2)
-                return (0, split_y, cw, ch)
+        # Se houver corte divisor evidente:
+        # Nos vídeos do Kwai (@somemes08), a pessoa reagindo/falando fica SEMPRE no TOPO (0..split_y).
+        # O meme puro e engraçado fica SEMPRE na parte INFERIOR (split_y..h).
+        if split_strength > 10:
+            print(f"-> Divisão identificada em y={split_y} (força={split_strength:.1f})! Cortando fora a pessoa rindo do topo e isolando o meme puro da base ({split_y}..{h}).")
+            cw = w - (w % 2)
+            ch = (h - split_y) - ((h - split_y) % 2)
+            return (0, split_y, cw, ch)
     except Exception as e:
         print(f"Aviso na detecção automática de região de meme: {e}")
         
@@ -204,7 +200,10 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
     
     # 1. Preparar texto para a faixa central
     import textwrap
-    frase_limpa = (texto_gancho or "QUANDO VOCÊ MENOS ESPERA KKKK 😂").upper().strip()
+    frase_limpa = (texto_gancho or "QUANDO VOCE MENOS ESPERA KKKK").upper().strip()
+    # Remove emojis e caracteres incompatíveis com a fonte no drawtext (evita retângulos)
+    frase_limpa = "".join(c for c in frase_limpa if c.isalnum() or c in " .,!?-_:;")
+    frase_limpa = re.sub(r"\s+", " ", frase_limpa).strip()
     linhas = textwrap.wrap(frase_limpa, width=28)
     texto_formatado = chr(10).join(linhas[:3])
     txt_temp_file = "/tmp/middle_text.txt"
@@ -467,9 +466,17 @@ def main():
         print("Nenhum vídeo encontrado no momento.")
         sys.exit(0)
 
-    # Seleciona o primeiro vídeo que ainda não foi postado
+    # Ignora vídeos fixados antigos (profile_user_top = True) e ordena sempre pelos mais recentes primeiro
+    videos_desfixados = [v for v in videos if not v.get("profile_user_top")]
+    if videos_desfixados:
+        videos_desfixados.sort(key=lambda x: int(x.get("timestamp") or 0), reverse=True)
+        candidatos = videos_desfixados
+    else:
+        candidatos = sorted(videos, key=lambda x: int(x.get("timestamp") or 0), reverse=True)
+
+    # Seleciona o vídeo mais recente que ainda não foi postado
     video_escolhido = None
-    for vid in videos:
+    for vid in candidatos:
         pid = str(vid.get("photo_id"))
         if args.force or (pid not in historico["postados_kwai"]):
             video_escolhido = vid

@@ -15,6 +15,7 @@ import subprocess
 import urllib.request
 
 HISTORICO_ARQUIVO = "historico.json"
+YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
 
 # ==========================================
@@ -136,6 +137,88 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
             continue
             
     raise RuntimeError("Não foi possível baixar o vídeo em nenhuma das rotas disponíveis.")
+
+
+def obter_duracao_video(video_path):
+    try:
+        cmd = [
+            "ffprobe", "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            video_path
+        ]
+        out = subprocess.check_output(cmd).decode().strip()
+        return float(out)
+    except Exception:
+        return 15.0
+
+def gerar_narracao_abertura(subtitulo="", caption="", output_path="/tmp/narracao_abertura.mp3"):
+    """Gera narração em áudio neural com voz brasileira expressiva interagindo com a piada."""
+    import edge_tts
+    import asyncio
+
+    frases_virais = [
+        "Olha o que aconteceu nesse vídeo, você não vai acreditar!",
+        "Se liga no que rolou aqui, espera só até o final pra ver!",
+        "Presta muita atenção nisso, eu quase passei mal de rir!",
+        "O brasileiro não tem limites, olha só o que aconteceu!",
+        "Eu não tava esperando por esse final, assiste até o fim!",
+        "Mano do céu, tente não rir com esse vídeo!",
+        "Olha só pra você ver o que aconteceu, socorro!"
+    ]
+
+    clean_sub = subtitulo.strip().rstrip(".!")
+    if clean_sub and len(clean_sub) > 6:
+        texto = f"Se liga só: {clean_sub}! Assiste até o final!"
+    else:
+        texto = random.choice(frases_virais)
+
+    print(f'Gerando narracao contextual neural: {texto}')
+    async def _falar():
+        comm = edge_tts.Communicate(texto, "pt-BR-AntonioNeural")
+        await comm.save(output_path)
+
+    try:
+        asyncio.run(_falar())
+        if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+            return output_path
+    except Exception as e:
+        print(f"Aviso na geracao de audio TTS: {e}")
+    return None
+
+def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/topo_reacao.mp4"):
+    """
+    Cria a faixa superior do Shorts:
+    - O rapaz de fone fica estático/parado no início prestando atenção.
+    - No momento do clímax (final do vídeo), ele se move e dá risada gostosa.
+    """
+    if duracao_total > 10.0:
+        t_laugh_duration = min(6.0, duracao_total * 0.35)
+        t_still_duration = duracao_total - t_laugh_duration
+    else:
+        t_still_duration = max(1.0, duracao_total * 0.5)
+        t_laugh_duration = duracao_total - t_still_duration
+
+    still_img = "/tmp/reacao_still.png"
+    subprocess.run(
+        ["ffmpeg", "-y", "-ss", "00:00:00", "-i", reacao_path, "-vframes", "1", still_img],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
+    )
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-loop", "1", "-t", str(t_still_duration), "-i", still_img,
+        "-ss", "00:00:02", "-t", str(t_laugh_duration), "-i", reacao_path,
+        "-filter_complex", "[0:v]fps=30,scale=720:570[v0];[1:v]fps=30,scale=720:570[v1];[v0][v1]concat=n=2:v=1:a=0[v]",
+        "-map", "[v]",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "22",
+        "-pix_fmt", "yuv420p",
+        out_path
+    ]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return out_path
 
 def detectar_linha_divisoria(video_path):
     """
@@ -280,48 +363,95 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     return out_path
 
 
-def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_principal="", subtitulo=""):
+def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4"):
     """
-    Edicao profissional para YouTube Shorts:
-    - Mantem criador e meme com enquadramento perfeito 9:16 (720x1280)
-    - Detecta a divisao exata e posiciona a faixa com bordas douradas, texto chamativo e emojis
-    - Aplica tratamento de cor, contraste, saturacao e unsharp para visual profissional
-    - Preserva 100% o audio original, risadas e timing
+    Edição 100% profissional para YouTube Shorts:
+    1. Topo (720x570): Rapaz de fone congelado até a risada no clímax
+    2. Meio (720x100): Faixa central com bordas douradas, texto chamativo e emojis
+    3. Embaixo (720x610): Vídeo engraçado do Kwai
+    4. Áudio: Narração neural contextual no início + áudio original do Kwai sincronizado
     """
-    print(f"Iniciando edicao com faixa central e emojis (Texto: \"{texto_principal}\" | Sub: \"{subtitulo}\")...")
-    
-    split_y = detectar_linha_divisoria(input_path)
-    banner_h = 110
-    banner_y = max(10, split_y - (banner_h // 2))
-    
+    print(f'Iniciando edicao profissional (Texto: {texto_principal} | Sub: {subtitulo})...')
+    duracao_total = obter_duracao_video(input_path)
+    print(f'Duracao do video da piada: {duracao_total:.2f}s')
+
+    # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
-    criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=banner_h)
-    
-    filter_complex = (
-        f"[0:v]scale=720:1280:force_original_aspect_ratio=decrease,"
-        f"pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,"
-        f"eq=contrast=1.05:saturation=1.08,"
-        f"unsharp=3:3:0.6:3:3:0.0[base];"
-        f"[base][1:v]overlay=0:{banner_y}[v]"
-    )
-    
-    cmd = [
-        "ffmpeg", "-y",
-        "-i", input_path,
-        "-i", banner_path,
-        "-filter_complex", filter_complex,
-        "-map", "[v]",
-        "-map", "0:a?",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "20",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ar", "44100",
-        "-ac", "2",
-        output_path
-    ]
+    criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=100)
+
+    # 2. Faixa Superior (Reação do Rapaz com sincronia no clímax)
+    topo_path = "/tmp/topo_reacao.mp4"
+    if os.path.exists(reacao_path):
+        preparar_faixa_topo_reacao(duracao_total, reacao_path, topo_path)
+    else:
+        subprocess.run([
+            "ffmpeg", "-y", "-f", "lavfi", "-i", f"color=c=black:s=720x570:d={duracao_total}:r=30",
+            "-c:v", "libx264", topo_path
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # 3. Narração Neural
+    narracao_path = gerar_narracao_abertura(subtitulo, texto_principal, "/tmp/narracao_abertura.mp3")
+
+    # 4. Composição com FFmpeg
+    if narracao_path and os.path.exists(narracao_path):
+        filter_complex = (
+            f"[0:v]scale=720:570[top];"
+            f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+            f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
+            f"[bg][top]overlay=0:0[b1];"
+            f"[b1][bot]overlay=0:670[b2];"
+            f"[b2][2:v]overlay=0:570[v];"
+            f"[1:a]volume=1.0[akwai];"
+            f"[3:a]volume=1.3[atts];"
+            f"[akwai][atts]amix=inputs=2:duration=first:dropout_transition=2[a]"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", topo_path,
+            "-i", input_path,
+            "-i", banner_path,
+            "-i", narracao_path,
+            "-filter_complex", filter_complex,
+            "-map", "[v]",
+            "-map", "[a]",
+            "-c:v", "libx264",
+            "-preset", "fast",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ar", "44100",
+            "-ac", "2",
+            output_path
+        ]
+    else:
+        filter_complex = (
+            f"[0:v]scale=720:570[top];"
+            f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+            f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
+            f"[bg][top]overlay=0:0[b1];"
+            f"[b1][bot]overlay=0:670[b2];"
+            f"[b2][2:v]overlay=0:570[v]"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", topo_path,
+            "-i", input_path,
+            "-i", banner_path,
+            "-filter_complex", filter_complex,
+            "-map", "[v]",
+            "-map", "1:a?",
+            "-c:v", "libx264",
+            "-preset", "fast",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ar", "44100",
+            "-ac", "2",
+            output_path
+        ]
+
     subprocess.run(cmd, check=True)
     return output_path
 
@@ -457,7 +587,7 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
             "categoryId": "23" # 23 = Comedy no YouTube
         },
         "status": {
-            "privacyStatus": os.getenv("YOUTUBE_PRIVACY_STATUS", "unlisted"),
+            "privacyStatus": os.getenv("YOUTUBE_PRIVACY_STATUS", "public"),
             "selfDeclaredMadeForKids": False
         }
     }

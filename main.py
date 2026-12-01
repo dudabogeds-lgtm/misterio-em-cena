@@ -405,7 +405,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
         f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
-        f"scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+        f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
@@ -439,7 +439,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             filter_complex_intro = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
                 f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
-                f"scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+                f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
                 f"color=c=black:s=720x1280:d={dur_intro}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"
                 f"[b1][bot]overlay=0:670[b2];"

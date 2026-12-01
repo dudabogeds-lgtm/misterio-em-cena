@@ -247,8 +247,8 @@ def detectar_linha_divisoria(video_path):
 
         arr = np.array(Image.open(f_path))
         h, w, _ = arr.shape
-        min_y = int(h * 0.35)
-        max_y = int(h * 0.65)
+        min_y = int(h * 0.22)
+        max_y = int(h * 0.78)
 
         diffs = np.abs(arr[min_y+1:max_y+1, :, :].astype(float) - arr[min_y:max_y, :, :].astype(float)).mean(axis=(1, 2))
         best_idx = int(np.argmax(diffs))
@@ -385,7 +385,16 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
 
     split_y = detectar_linha_divisoria(input_path)
     split_y = split_y - (split_y % 2)
-    print(f"Requadrando video engracado a partir de y={split_y} para remover meme de cima do Kwai...")
+    
+    cmd_probe = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", input_path]
+    w_in, h_in = map(int, subprocess.check_output(cmd_probe).decode().strip().split(","))
+
+    if split_y < int(h_in * 0.5):
+        print(f"Meme detectado no topo (0..{split_y}). Requadrando pegadinha na base ({split_y}..{h_in})...")
+        crop_prank = f"crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y}"
+    else:
+        print(f"Meme detectado na base ({split_y}..{h_in}). Requadrando pegadinha no topo (0..{split_y})...")
+        crop_prank = f"crop=in_w:trunc({split_y}/2)*2:0:0" 
 
     # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
@@ -404,7 +413,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     # 3. Renderização do Segmento Principal (100% Áudio Original da Piada Limpo + Vídeo Requadrado)
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
+        f"[1:v]{crop_prank},"
         f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
@@ -438,7 +447,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             dur_intro = min(max(obter_duracao_video(intro_audio_path), 1.5), 3.0)
             filter_complex_intro = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
+                f"[1:v]{crop_prank},"
                 f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
                 f"color=c=black:s=720x1280:d={dur_intro}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"

@@ -371,19 +371,20 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     return out_path
 
 
-def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4"):
+def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
     """
     Edição 100% profissional para YouTube Shorts:
     1. Topo (720x570): Rapaz de fone congelado/olhando até a risada no clímax final
     2. Meio (720x100): Faixa central com bordas douradas, texto chamativo e emojis
     3. Embaixo (720x610): SÓ o vídeo engraçado requadrado (meme do Kwai cortado fora!)
-    4. Áudio: Áudio original da piada 100% limpo, sem cortes
+    4. Áudio: Introdução neural de 2s ANTES do vídeo + som original 100% limpo da piada
     """
     print(f"Iniciando edicao profissional requadrada (Texto: {texto_principal} | Sub: {subtitulo})...")
     duracao_total = obter_duracao_video(input_path)
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
     split_y = detectar_linha_divisoria(input_path)
+    split_y = split_y - (split_y % 2)
     print(f"Requadrando video engracado a partir de y={split_y} para remover meme de cima do Kwai...")
 
     # 1. Faixa Central
@@ -400,10 +401,10 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             "-c:v", "libx264", topo_path
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 3. Composicao FFmpeg: Topo + Banner + Embaixo (CROP do video da piada) + Audio 100% original
-    filter_complex = (
+    # 3. Renderização do Segmento Principal (100% Áudio Original da Piada Limpo + Vídeo Requadrado)
+    filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"[1:v]crop=in_w:in_h-{split_y}:0:{split_y},"
+        f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
         f"scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
@@ -411,12 +412,12 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         f"[b2][2:v]overlay=0:570[v]"
     )
 
-    cmd = [
+    cmd_main = [
         "ffmpeg", "-y",
         "-i", topo_path,
         "-i", input_path,
         "-i", banner_path,
-        "-filter_complex", filter_complex,
+        "-filter_complex", filter_complex_main,
         "-map", "[v]",
         "-map", "1:a?",
         "-c:v", "libx264",
@@ -427,9 +428,70 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         "-b:a", "192k",
         "-ar", "44100",
         "-ac", "2",
-        output_path
+        "/tmp/seg_main_final.mp4"
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd_main, check=True)
+
+    # 4. Se houver áudio de introdução, cria clipe inicial e concatena antes da piada
+    if intro_audio_path and os.path.exists(intro_audio_path):
+        try:
+            dur_intro = min(max(obter_duracao_video(intro_audio_path), 1.5), 3.0)
+            filter_complex_intro = (
+                f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
+                f"[1:v]crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
+                f"scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+                f"color=c=black:s=720x1280:d={dur_intro}:r=30[bg];"
+                f"[bg][top]overlay=0:0[b1];"
+                f"[b1][bot]overlay=0:670[b2];"
+                f"[b2][2:v]overlay=0:570[v]"
+            )
+            cmd_intro = [
+                "ffmpeg", "-y",
+                "-i", topo_path,
+                "-i", input_path,
+                "-i", banner_path,
+                "-i", intro_audio_path,
+                "-filter_complex", filter_complex_intro,
+                "-map", "[v]",
+                "-map", "3:a",
+                "-t", str(dur_intro),
+                "-c:v", "libx264",
+                "-preset", "fast",
+                "-crf", "20",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-ar", "44100",
+                "-ac", "2",
+                "/tmp/seg_intro_final.mp4"
+            ]
+            subprocess.run(cmd_intro, check=True)
+
+            cmd_concat = [
+                "ffmpeg", "-y",
+                "-i", "/tmp/seg_intro_final.mp4",
+                "-i", "/tmp/seg_main_final.mp4",
+                "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
+                "-map", "[v]",
+                "-map", "[a]",
+                "-c:v", "libx264",
+                "-preset", "fast",
+                "-crf", "20",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-ar", "44100",
+                "-ac", "2",
+                output_path
+            ]
+            subprocess.run(cmd_concat, check=True)
+            print("Video com introducao autoral e piada requadrada concatenados com sucesso!")
+            return output_path
+        except Exception as e_intro:
+            print(f"Aviso ao renderizar introducao ({e_intro}), mantendo o video principal sem cortes.")
+
+    import shutil
+    shutil.move("/tmp/seg_main_final.mp4", output_path)
     return output_path
 
 def extrair_thumbnail(video_path, output_path="thumb_humor.jpg"):
@@ -676,12 +738,22 @@ def main():
     print(f"Subtítulo / Contexto: {subtitulo}")
     print(f"Tags: {tags}")
 
-    # 4. Edição Profissional: Rapaz de fone no topo + Faixa Central + Vídeo engraçado requadrado embaixo
+    # 4. Geração de Introdução com Voz Neural Expressiva (Top/Natural)
+    intro_audio_path = "/tmp/intro_audio_thalita.mp3"
+    tem_intro = curadoria_ia.sintetizar_fala(textos_autorais["intro_fala"], intro_audio_path)
+    if tem_intro:
+        print(f"Introdução neural criada: '{textos_autorais['intro_fala']}'")
+    else:
+        print("Aviso: Falha ao gerar voz neural, prosseguindo com áudio 100% da piada.")
+        intro_audio_path = None
+
+    # 5. Edição Profissional: Intro Autoral + Piada com Áudio 100% Limpo e Requadrada
     final_path = editar_video_shorts(
         raw_path,
         "/tmp/kwai_shorts.mp4",
         texto_principal=texto_principal,
-        subtitulo=subtitulo
+        subtitulo=subtitulo,
+        intro_audio_path=intro_audio_path
     )
 
     # 4. Thumbnail

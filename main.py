@@ -137,22 +137,102 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
             
     raise RuntimeError("Não foi possível baixar o vídeo em nenhuma das rotas disponíveis.")
 
+def detectar_linha_divisoria(video_path):
+    """
+    Detecta automaticamente a linha de transição entre o criador rindo e o meme
+    para posicionar a faixa divisória perfeitamente centralizada entre os dois vídeos.
+    """
+    try:
+        from PIL import Image
+        import numpy as np
+        
+        f_path = "/tmp/div_detect_frame.jpg"
+        subprocess.run(
+            ["ffmpeg", "-y", "-ss", "00:00:02", "-i", video_path, "-vframes", "1", f_path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        if not os.path.exists(f_path):
+            return 640
+            
+        arr = np.array(Image.open(f_path))
+        h, w, _ = arr.shape
+        min_y = int(h * 0.35)
+        max_y = int(h * 0.65)
+        
+        diffs = np.abs(arr[min_y+1:max_y+1, :, :].astype(float) - arr[min_y:max_y, :, :].astype(float)).mean(axis=(1, 2))
+        best_idx = int(np.argmax(diffs))
+        best_val = float(diffs[best_idx])
+        split_y = min_y + best_idx
+        
+        print(f"Linha de divisão identificada em y={split_y} (força={best_val:.2f})")
+        return split_y if best_val > 8 else int(h / 2)
+    except Exception as e:
+        print(f"Aviso na detecção de divisão: {e}. Usando centro padrão.")
+        return 640
+
+
 def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_gancho=""):
     """
-    Edita o vídeo mantendo a integridade 100% original do conteúdo do Kwai:
-    - Preserva o criador original rindo (com microfone) e o meme juntos na mesma tela
-    - Sem cortes tortos, sem faixa divisória artificial e sem sobreposição do rapaz de fone
-    - Garante formato padrão vertical 9:16 (720x1280) e codificação compatível com YouTube Shorts
-    - Preserva 100% o áudio, risadas, falas e timing original
+    Edição profissional para YouTube Shorts:
+    - Mantém os dois vídeos originais (criador rindo e meme engraçado)
+    - Posiciona uma faixa divisória profissional no meio com o nome/título chamativo
+    - Aplica tratamento de cor, contraste, saturação e filtro unsharp para visual novo e nítido
+    - Preserva 100% o áudio original, risadas e timing
+    - Enquadra no formato vertical 9:16 (720x1280) padrão do Shorts
     """
-    print("Processando vídeo mantendo o criador e meme originais completos...")
+    import textwrap
+    
+    print(f"Iniciando edição profissional com faixa no meio (Gancho: \"{texto_gancho}\")...")
+    
+    # 1. Identifica a divisão exata entre os dois vídeos
+    split_y = detectar_linha_divisoria(input_path)
+    banner_h = 100
+    banner_y = max(10, split_y - (banner_h // 2))
+    
+    # 2. Formata o texto/nome para a faixa central
+    frase_limpa = (texto_gancho or "QUANDO VOCE MENOS ESPERA KKKK").upper().strip()
+    frase_limpa = "".join(c for c in frase_limpa if c.isalnum() or c in " .,!?-_:;")
+    frase_limpa = re.sub(r"\s+", " ", frase_limpa).strip()
+    linhas = textwrap.wrap(frase_limpa, width=28)
+    texto_formatado = chr(10).join(linhas[:2])
+    
+    txt_temp_file = "/tmp/middle_text.txt"
+    with open(txt_temp_file, "w", encoding="utf-8") as tf:
+        tf.write(texto_formatado)
+        
+    font_arg = ""
+    for fp in [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/LiberationSans-Bold.ttf"
+    ]:
+        if os.path.exists(fp):
+            font_arg = f"fontfile={fp}:"
+            break
+            
+    # 3. Monta o filtro de vídeo:
+    # - Ajuste de escala e proporção 9:16 (720x1280)
+    # - Tratamento de cor (contraste + saturação) e unsharp para visual cinematográfico e nítido
+    # - Faixa divisória central estilizada (#111114) com bordas douradas (#FFCC00)
+    # - Nome/Legenda centralizada com sombra e borda para leitura perfeita
+    drawtext_str = (
+        f"drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=0xFFEE00:fontsize=30:"
+        f"x=(w-text_w)/2:y={banner_y}+(({banner_h}-text_h)/2):borderw=2:bordercolor=black:"
+        "shadowcolor=black@0.8:shadowx=2:shadowy=2:line_spacing=6"
+    )
     
     vf = (
         "scale=720:1280:force_original_aspect_ratio=decrease,"
         "pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,"
-        "eq=contrast=1.03:saturation=1.05,"
-        "unsharp=3:3:0.5:3:3:0.0"
+        "eq=contrast=1.05:saturation=1.08,"
+        "unsharp=3:3:0.6:3:3:0.0,"
+        f"drawbox=y={banner_y}:color=0x111114@0.94:width=iw:height={banner_h}:t=fill,"
+        f"drawbox=y={banner_y}:color=#FFCC00:width=iw:height=3:t=fill,"
+        f"drawbox=y={banner_y + banner_h - 3}:color=#FFCC00:width=iw:height=3:t=fill,"
+        f"{drawtext_str}"
     )
+    
     cmd = [
         "ffmpeg", "-y",
         "-i", input_path,
@@ -169,7 +249,7 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
     ]
     subprocess.run(cmd, check=True)
     tam_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"Vídeo renderizado com sucesso (formato original completo): {output_path} ({tam_mb:.2f} MB)")
+    print(f"Vídeo editado com faixa central e renderizado com sucesso: {output_path} ({tam_mb:.2f} MB)")
     return output_path
 
 

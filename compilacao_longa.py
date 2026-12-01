@@ -27,9 +27,6 @@ from main import (
     upload_youtube,
     YOUTUBE_PRIVACY_STATUS
 )
-import asyncio
-import edge_tts
-
 
 DURACAO_MINIMA_SEGUNDOS = 420  # 7 minutos
 DURACAO_MAXIMA_SEGUNDOS = 510  # 8.5 minutos
@@ -46,22 +43,6 @@ def obter_duracao_video(video_path):
         return float(out)
     except Exception:
         return 25.0
-
-
-def gerar_intro_narracao_longa(output_path="/tmp/intro_longa.mp3"):
-    """Gera narração empolgante de introdução para a compilação longa."""
-    texto = "E aí pessoal! Sejam muito bem-vindos à melhor seleção de memes e vídeos engraçados da internet! Prepara a risada e assiste até o final!"
-    print(f'Gerando introducao neural da compilacao: {texto}')
-    async def _falar():
-        comm = edge_tts.Communicate(texto, "pt-BR-AntonioNeural")
-        await comm.save(output_path)
-    try:
-        asyncio.run(_falar())
-        if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
-            return output_path
-    except Exception as e:
-        print(f'Aviso no audio intro: {e}')
-    return None
 
 def formatar_clipe_horizontal(input_path, output_path, texto_principal="", subtitulo=""):
     """
@@ -115,27 +96,40 @@ def formatar_clipe_horizontal(input_path, output_path, texto_principal="", subti
 
 def gerar_metadados_compilacao(num_episodio=1):
     titulos = [
-        f"TENTE NÃO RIR! Os Melhores Vídeos Engraçados e Memes da Semana #{num_episodio} 😂",
-        f"MEMES QUE VÃO FAZER SEU DIA MELHOR! Compilação de Humor #{num_episodio} 🤣",
-        f"OS VÍDEOS MAIS ENGRAÇADOS DA INTERNET! Tente Não Rir #{num_episodio} 😭😂",
+        f"TENTE NÃO RIR! Melhores Memes e Vídeos Engraçados da Internet #{num_episodio} 😂 (Impossível)",
+        f"MEMES QUE VÃO SALVAR SEU DIA! Compilação de Humor #{num_episodio} 🤣",
+        f"OS VÍDEOS MAIS ENGRAÇADOS DA SEMANA! Tente Não Rir #{num_episodio} 😭😂",
         f"O BRASILEIRO PRECISA SER ESTUDADO! Melhores Memes #{num_episodio} 🇧🇷🤣",
-        f"IMPOSSÍVEL NÃO RIR COM ESSE VÍDEO! Compilação Especial #{num_episodio} 💀😂"
+        f"IMPOSSÍVEL NÃO RIR COM ESSES VÍDEOS! Compilação Especial #{num_episodio} 💀😂",
+        f"QUANDO VOCÊ ACHA QUE JÁ VIU DE TUDO! Melhores Momentos #{num_episodio} 🤣",
+        f"SE VOCÊ RIR VOCÊ PERDE! Desafio do Riso #{num_episodio} 😂🔥"
     ]
     titulo = titulos[(num_episodio - 1) % len(titulos)]
     
+    hashtags_bloco = (
+        "#humor #comedia #memes #videosengracados #tentenaorir #compilacao #risos "
+        "#engraçado #comédiabrasil #memesbrasil #memebr #rindomuito #gargalhadas "
+        "#piadas #brasil #viral #melhoresmemes #humorbr #desafiodoriso"
+    )
+    
     descricao = (
         f"{titulo}\n\n"
-        f"Prepare-se para dar boas risadas com a melhor compilação de memes e vídeos engraçados da internet!\n"
-        f"Uma seleção dos momentos mais hilários para alegrar o seu dia.\n\n"
-        f"👍 Gostou do vídeo? Deixe o like e se inscreva no canal para não perder os próximos!\n"
-        f"🔔 Ative as notificações para receber novos vídeos todos os dias.\n\n"
-        f"#humor #memes #videosengracados #tentenaorir #comedia #compilacao #risos #engraçado"
+        f"Prepare-se para dar muitas gargalhadas com a melhor seleção de memes e vídeos engraçados da internet!\n"
+        f"Assista até o fim para ver os momentos mais hilários e comente qual foi o seu favorito.\n\n"
+        f"👍 Se você deu risada, deixe o seu LIKE!\n"
+        f"🔔 INSCREVA-SE no canal e ative o sininho para não perder nenhuma compilação diária!\n"
+        f"💬 Qual minuto foi o mais engraçado pra você?\n\n"
+        f"{hashtags_bloco}"
     )
     
     tags = [
-        "tente nao rir", "videos engraçados", "memes", "humor", "comedia",
-        "melhores memes", "compilacao de memes", "engraçado", "meme brasil",
-        "videos de humor", "risadas", "tente não rir impossivel"
+        "tente nao rir", "tente não rir", "videos engraçados", "vídeos engraçados",
+        "memes", "memes brasil", "humor", "comedia", "comédia",
+        "melhores memes", "compilacao de memes", "compilação de memes",
+        "engraçado", "engracado", "meme brasil", "videos de humor",
+        "risadas", "tente não rir impossivel", "se rir perde",
+        "humor brasileiro", "momentos mais engraçados", "vídeos virais",
+        "rindo alto", "piadas engraçadas", "compilacao humor"
     ]
     
     return titulo, descricao, tags

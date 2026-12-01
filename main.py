@@ -389,42 +389,8 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             "-c:v", "libx264", topo_path
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 3. Narração Neural
-    narracao_path = gerar_narracao_abertura(subtitulo, texto_principal, "/tmp/narracao_abertura.mp3")
-
-    # 4. Composição com FFmpeg
-    if narracao_path and os.path.exists(narracao_path):
-        filter_complex = (
-            f"[0:v]scale=720:570[top];"
-            f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
-            f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
-            f"[bg][top]overlay=0:0[b1];"
-            f"[b1][bot]overlay=0:670[b2];"
-            f"[b2][2:v]overlay=0:570[v];"
-            f"[1:a]volume=1.0[akwai];"
-            f"[3:a]volume=1.3[atts];"
-            f"[akwai][atts]amix=inputs=2:duration=first:dropout_transition=2[a]"
-        )
-        cmd = [
-            "ffmpeg", "-y",
-            "-i", topo_path,
-            "-i", input_path,
-            "-i", banner_path,
-            "-i", narracao_path,
-            "-filter_complex", filter_complex,
-            "-map", "[v]",
-            "-map", "[a]",
-            "-c:v", "libx264",
-            "-preset", "fast",
-            "-crf", "20",
-            "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-ar", "44100",
-            "-ac", "2",
-            output_path
-        ]
-    else:
+    # 3. Composição com FFmpeg (Sem narração por cima, preservando 100% o áudio da piada)
+    if True:
         filter_complex = (
             f"[0:v]scale=720:570[top];"
             f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"

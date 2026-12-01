@@ -119,6 +119,10 @@ def gerar_metadados_compilacao(num_episodio=1):
         f"👍 Se você deu risada, deixe o seu LIKE!\n"
         f"🔔 INSCREVA-SE no canal e ative o sininho para não perder nenhuma compilação diária!\n"
         f"💬 Qual minuto foi o mais engraçado pra você?\n\n"
+        f"📌 Aviso de Direitos e Créditos:\n"
+        f"Compilação feita para fins de humor e entretenimento.\n"
+        f"Todos os créditos pertencem aos criadores originais dos vídeos.\n"
+        f"Para solicitações de créditos ou remoção amigável, entre em contato via mensagem no canal.\n\n"
         f"{hashtags_bloco}"
     )
     

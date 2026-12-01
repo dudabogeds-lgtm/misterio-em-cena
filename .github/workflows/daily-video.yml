@@ -2,9 +2,9 @@ name: Publicador Automatico de Humor Kwai -> YouTube Shorts
 
 on:
   schedule:
-    # 2 publicações de Shorts por dia:
-    - cron: '5 12 * * *'  # 09:05 BRT (Manhã)
-    - cron: '5 20 * * *'  # 17:05 BRT (Tarde)
+    # 2 publicações de Shorts por dia (Horário de Brasília):
+    - cron: '0 10 * * *'  # 07:00 BRT (Manhã)
+    - cron: '0 19 * * *'  # 16:00 BRT (Tarde)
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: "public"
         run: python main.py
 
       - name: Salvar historico no repositorio

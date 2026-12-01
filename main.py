@@ -139,8 +139,8 @@ def baixar_video_kwai(video_obj, output_path="video_kwai_raw.mp4"):
 
 def detectar_linha_divisoria(video_path):
     """
-    Detecta automaticamente a linha de transição entre o criador rindo e o meme
-    para posicionar a faixa divisória perfeitamente centralizada entre os dois vídeos.
+    Detecta automaticamente a linha de transicao entre os dois paineis (ex: meme e criador)
+    para posicionar a faixa divisoria perfeitamente centralizada entre eles.
     """
     try:
         from PIL import Image
@@ -164,43 +164,34 @@ def detectar_linha_divisoria(video_path):
         best_val = float(diffs[best_idx])
         split_y = min_y + best_idx
         
-        print(f"Linha de divisão identificada em y={split_y} (força={best_val:.2f})")
+        print(f"Linha de divisao identificada em y={split_y} (forca={best_val:.2f})")
         return split_y if best_val > 8 else int(h / 2)
     except Exception as e:
-        print(f"Aviso na detecção de divisão: {e}. Usando centro padrão.")
+        print(f"Aviso na deteccao de divisao: {e}. Usando centro padrao.")
         return 640
 
 
-def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_gancho=""):
+def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_overlay.png", width=720, height=110):
     """
-    Edição profissional para YouTube Shorts:
-    - Mantém os dois vídeos originais (criador rindo e meme engraçado)
-    - Posiciona uma faixa divisória profissional no meio com o nome/título chamativo
-    - Aplica tratamento de cor, contraste, saturação e filtro unsharp para visual novo e nítido
-    - Preserva 100% o áudio original, risadas e timing
-    - Enquadra no formato vertical 9:16 (720x1280) padrão do Shorts
+    Cria uma faixa grafica translucida profissional para posicionar no meio do Shorts:
+    - Fundo escuro com leve transparencia (#0F0F14 @ 245 alpha)
+    - Bordas douradas chamativas (#FFCC00) superior e inferior
+    - Texto estilizado em amarelo e branco com sombra
+    - Emojis reais de risada (😂 e 🤣) nas laterais
     """
+    from PIL import Image, ImageDraw, ImageFont
     import textwrap
     
-    print(f"Iniciando edição profissional com faixa no meio (Gancho: \"{texto_gancho}\")...")
+    img = Image.new("RGBA", (width, height), (15, 15, 20, 245))
+    draw = ImageDraw.Draw(img)
     
-    # 1. Identifica a divisão exata entre os dois vídeos
-    split_y = detectar_linha_divisoria(input_path)
-    banner_h = 100
-    banner_y = max(10, split_y - (banner_h // 2))
+    # Bordas douradas chamativas
+    draw.rectangle([(0, 0), (width, 4)], fill=(255, 204, 0, 255))
+    draw.rectangle([(0, height - 4), (width, height)], fill=(255, 204, 0, 255))
     
-    # 2. Formata o texto/nome para a faixa central
-    frase_limpa = (texto_gancho or "QUANDO VOCE MENOS ESPERA KKKK").upper().strip()
-    frase_limpa = "".join(c for c in frase_limpa if c.isalnum() or c in " .,!?-_:;")
-    frase_limpa = re.sub(r"\s+", " ", frase_limpa).strip()
-    linhas = textwrap.wrap(frase_limpa, width=28)
-    texto_formatado = chr(10).join(linhas[:2])
-    
-    txt_temp_file = "/tmp/middle_text.txt"
-    with open(txt_temp_file, "w", encoding="utf-8") as tf:
-        tf.write(texto_formatado)
-        
-    font_arg = ""
+    # Fontes
+    font_main = None
+    font_sub = None
     for fp in [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf",
@@ -208,35 +199,119 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
         "/usr/share/fonts/truetype/LiberationSans-Bold.ttf"
     ]:
         if os.path.exists(fp):
-            font_arg = f"fontfile={fp}:"
+            font_main = ImageFont.truetype(fp, 25)
+            font_sub = ImageFont.truetype(fp, 19)
             break
             
-    # 3. Monta o filtro de vídeo:
-    # - Ajuste de escala e proporção 9:16 (720x1280)
-    # - Tratamento de cor (contraste + saturação) e unsharp para visual cinematográfico e nítido
-    # - Faixa divisória central estilizada (#111114) com bordas douradas (#FFCC00)
-    # - Nome/Legenda centralizada com sombra e borda para leitura perfeita
-    drawtext_str = (
-        f"drawtext={font_arg}textfile='{txt_temp_file}':fontcolor=0xFFEE00:fontsize=30:"
-        f"x=(w-text_w)/2:y={banner_y}+(({banner_h}-text_h)/2):borderw=2:bordercolor=black:"
-        "shadowcolor=black@0.8:shadowx=2:shadowy=2:line_spacing=6"
-    )
+    if font_main is None:
+        font_main = ImageFont.load_default()
+        font_sub = font_main
+
+    # Carrega emojis de risada dos assets
+    emojis = []
+    emoji_candidatos = [
+        "assets/emoji_rindo.png",
+        "assets/emoji_gargalhando.png",
+        "/tmp/emoji_rindo.png",
+        "/tmp/emoji_gargalhando.png"
+    ]
+    for ep in emoji_candidatos:
+        if os.path.exists(ep) and len(emojis) < 2:
+            try:
+                em = Image.open(ep).convert("RGBA")
+                em = em.resize((42, 42), Image.Resampling.LANCZOS)
+                emojis.append(em)
+            except Exception:
+                pass
+
+    if subtitulo:
+        t1 = texto_principal.upper().strip()
+        t2 = subtitulo.strip()
+        bb1 = draw.textbbox((0, 0), t1, font=font_main)
+        bb2 = draw.textbbox((0, 0), t2, font=font_sub)
+        w1, h1 = bb1[2] - bb1[0], bb1[3] - bb1[1]
+        w2, h2 = bb2[2] - bb2[0], bb2[3] - bb2[1]
+        
+        total_h = h1 + h2 + 8
+        start_y = (height - total_h) // 2 - 2
+        
+        x1 = (width - w1) // 2
+        draw.text((x1 + 2, start_y + 2), t1, font=font_main, fill=(0, 0, 0, 240))
+        draw.text((x1, start_y), t1, font=font_main, fill=(255, 238, 0, 255))
+        
+        x2 = (width - w2) // 2
+        y2 = start_y + h1 + 8
+        draw.text((x2 + 2, y2 + 2), t2, font=font_sub, fill=(0, 0, 0, 240))
+        draw.text((x2, y2), t2, font=font_sub, fill=(255, 255, 255, 255))
+    else:
+        linhas = textwrap.wrap(texto_principal.upper().strip(), width=28)
+        if len(linhas) == 1:
+            t = linhas[0]
+            bb = draw.textbbox((0, 0), t, font=font_main)
+            tw, th = bb[2] - bb[0], bb[3] - bb[1]
+            tx = (width - tw) // 2
+            ty = (height - th) // 2 - 2
+            draw.text((tx + 2, ty + 2), t, font=font_main, fill=(0, 0, 0, 240))
+            draw.text((tx, ty), t, font=font_main, fill=(255, 238, 0, 255))
+        else:
+            t1, t2 = linhas[0], linhas[1]
+            bb1 = draw.textbbox((0, 0), t1, font=font_main)
+            bb2 = draw.textbbox((0, 0), t2, font=font_main)
+            w1, h1 = bb1[2] - bb1[0], bb1[3] - bb1[1]
+            w2, h2 = bb2[2] - bb2[0], bb2[3] - bb2[1]
+            total_h = h1 + h2 + 6
+            start_y = (height - total_h) // 2 - 2
+            x1 = (width - w1) // 2
+            draw.text((x1 + 2, start_y + 2), t1, font=font_main, fill=(0, 0, 0, 240))
+            draw.text((x1, start_y), t1, font=font_main, fill=(255, 238, 0, 255))
+            x2 = (width - w2) // 2
+            y2 = start_y + h1 + 6
+            draw.text((x2 + 2, y2 + 2), t2, font=font_main, fill=(0, 0, 0, 240))
+            draw.text((x2, y2), t2, font=font_main, fill=(255, 238, 0, 255))
+            
+    # Cola emojis de risada nas extremidades da faixa
+    if len(emojis) >= 2:
+        img.paste(emojis[0], (22, (height - 42) // 2), emojis[0])
+        img.paste(emojis[1], (width - 64, (height - 42) // 2), emojis[1])
+    elif len(emojis) == 1:
+        img.paste(emojis[0], (22, (height - 42) // 2), emojis[0])
+        
+    img.save(out_path)
+    return out_path
+
+
+def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_principal="", subtitulo=""):
+    """
+    Edicao profissional para YouTube Shorts:
+    - Mantem criador e meme com enquadramento perfeito 9:16 (720x1280)
+    - Detecta a divisao exata e posiciona a faixa com bordas douradas, texto chamativo e emojis
+    - Aplica tratamento de cor, contraste, saturacao e unsharp para visual profissional
+    - Preserva 100% o audio original, risadas e timing
+    """
+    print(f"Iniciando edicao com faixa central e emojis (Texto: \"{texto_principal}\" | Sub: \"{subtitulo}\")...")
     
-    vf = (
-        "scale=720:1280:force_original_aspect_ratio=decrease,"
-        "pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,"
-        "eq=contrast=1.05:saturation=1.08,"
-        "unsharp=3:3:0.6:3:3:0.0,"
-        f"drawbox=y={banner_y}:color=0x111114@0.94:width=iw:height={banner_h}:t=fill,"
-        f"drawbox=y={banner_y}:color=#FFCC00:width=iw:height=3:t=fill,"
-        f"drawbox=y={banner_y + banner_h - 3}:color=#FFCC00:width=iw:height=3:t=fill,"
-        f"{drawtext_str}"
+    split_y = detectar_linha_divisoria(input_path)
+    banner_h = 110
+    banner_y = max(10, split_y - (banner_h // 2))
+    
+    banner_path = "/tmp/banner_overlay.png"
+    criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=banner_h)
+    
+    filter_complex = (
+        f"[0:v]scale=720:1280:force_original_aspect_ratio=decrease,"
+        f"pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,"
+        f"eq=contrast=1.05:saturation=1.08,"
+        f"unsharp=3:3:0.6:3:3:0.0[base];"
+        f"[base][1:v]overlay=0:{banner_y}[v]"
     )
     
     cmd = [
         "ffmpeg", "-y",
         "-i", input_path,
-        "-vf", vf,
+        "-i", banner_path,
+        "-filter_complex", filter_complex,
+        "-map", "[v]",
+        "-map", "0:a?",
         "-c:v", "libx264",
         "-preset", "fast",
         "-crf", "20",
@@ -248,8 +323,6 @@ def editar_video_shorts(input_path, output_path="video_shorts_final.mp4", texto_
         output_path
     ]
     subprocess.run(cmd, check=True)
-    tam_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"Vídeo editado com faixa central e renderizado com sucesso: {output_path} ({tam_mb:.2f} MB)")
     return output_path
 
 
@@ -319,13 +392,28 @@ def gerar_metadados_humor(video_obj, indice=1):
         "comédia", "kwai", "tik tok"
     ]
     
-    # Frase gancho para a faixa central entre os dois vídeos
+    pares_virais = [
+        ("OLHA O QUE ACONTECEU NO VÍDEO", "Você não vai acreditar no final kkkk"),
+        ("ESPERA ATÉ O FINAL PRA VER", "Eu não tava esperando por isso kkkk"),
+        ("NÃO ACREDITO QUE ELE FEZ ISSO", "Olha só a audácia da criatura kkkk"),
+        ("ESSA PASSOU DE TODOS OS LIMITES", "Tô rindo disso até agora kkkk"),
+        ("QUANDO VOCÊ MENOS ESPERA", "O final é o melhor de todos kkkk"),
+        ("OLHA PRA VOCÊ VER O QUE ACONTECEU", "Eu tô passando mal de rir kkkk"),
+        ("O BRASILEIRO PRECISA SER ESTUDADO", "Não tem limites pra isso kkkk"),
+        ("A CARA DELE NO FINAL FOI TUDO", "Socorro, não consigo parar de rir kkkk")
+    ]
+    
     if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
-        frase_gancho = caption_clean[:55].strip()
+        titulo_base = caption_clean[:65].strip()
+        texto_principal = "OLHA O QUE ACONTECEU NO VÍDEO"
+        subtitulo = caption_clean[:40].strip()
     else:
-        frase_gancho = titulo_base
+        par = random.choice(pares_virais)
+        texto_principal = par[0]
+        subtitulo = par[1]
+        titulo_base = f"{texto_principal}! 😂"
         
-    return titulo, descricao, tags, frase_gancho
+    return titulo, descricao, tags, texto_principal, subtitulo
 
 # ==========================================
 # UPLOAD NO YOUTUBE (DATA API V3)
@@ -441,13 +529,14 @@ def main():
     raw_path = baixar_video_kwai(video_escolhido, "/tmp/kwai_raw.mp4")
 
     # 2. Metadados e Legenda Engraçada de acordo com o vídeo
-    titulo, descricao, tags, frase_gancho = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)
+    titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)
     print(f"Título: {titulo}")
-    print(f"Legenda Central (Gancho): {frase_gancho}")
+    print(f"Texto Faixa Principal: {texto_principal}")
+    print(f"Subtítulo / Contexto: {subtitulo}")
     print(f"Tags: {tags}")
 
-    # 3. Edição Profissional Split-Screen (Vídeo em cima, Legenda no meio, Rapaz rindo embaixo)
-    final_path = editar_video_shorts(raw_path, "/tmp/kwai_shorts.mp4", texto_gancho=frase_gancho)
+    # 3. Edição Profissional com Faixa Central e Emojis de Risada
+    final_path = editar_video_shorts(raw_path, "/tmp/kwai_shorts.mp4", texto_principal=texto_principal, subtitulo=subtitulo)
 
     # 4. Thumbnail
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")

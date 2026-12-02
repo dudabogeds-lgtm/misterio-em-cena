@@ -13,11 +13,13 @@ import random
 import argparse
 import subprocess
 import urllib.request
+from datetime import datetime
 import curadoria_ia
 
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
+KWAI_PERFIS_POOL = ["somemes08", "Romance_akm", "GarisTeresina"]
 
 # ==========================================
 # GESTÃO DE HISTÓRICO
@@ -786,18 +788,33 @@ def main():
     if "uploads_youtube" not in historico:
         historico["uploads_youtube"] = []
 
-    videos = extrair_videos_kwai(args.user)
-    if not videos:
-        print("Nenhum vídeo encontrado no momento.")
-        sys.exit(0)
-
-    # Ignora vídeos fixados antigos (profile_user_top = True) e ordena sempre pelos mais recentes primeiro
-    videos_desfixados = [v for v in videos if not v.get("profile_user_top")]
-    if videos_desfixados:
-        videos_desfixados.sort(key=lambda x: int(x.get("timestamp") or 0), reverse=True)
-        candidatos = videos_desfixados
+    if args.user and args.user != KWAI_USER_PADRAO:
+        perfis = [args.user]
     else:
-        candidatos = sorted(videos, key=lambda x: int(x.get("timestamp") or 0), reverse=True)
+        perfis = KWAI_PERFIS_POOL
+
+    candidatos = []
+    for perfil in perfis:
+        vids = extrair_videos_kwai(perfil)
+        if not vids:
+            continue
+        vids_desfixados = [v for v in vids if not v.get("profile_user_top")]
+        lista = vids_desfixados if vids_desfixados else vids
+        lista.sort(key=lambda x: int(x.get("timestamp") or 0), reverse=True)
+        novos_do_perfil = []
+        for v in lista:
+            pid = str(v.get("photo_id"))
+            if args.force or (pid not in historico["postados_kwai"]):
+                novos_do_perfil.append(v)
+        if novos_do_perfil:
+            print(f"Encontrados {len(novos_do_perfil)} vídeos inéditos no perfil @{perfil}!")
+            candidatos.extend(novos_do_perfil)
+            if not args.force:
+                break
+
+    if not candidatos:
+        print("Nenhum vídeo novo/inédito encontrado nos perfis monitorados no momento.")
+        sys.exit(0)
 
     # Seleciona o vídeo mais recente que passe em todos os filtros de segurança e qualidade
     video_escolhido = None

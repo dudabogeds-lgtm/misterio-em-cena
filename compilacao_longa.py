@@ -10,6 +10,7 @@ Compilação Diária de Vídeos Longos (7 a 8 minutos)
 """
 
 import os
+import curadoria_ia
 import sys
 import json
 import time
@@ -165,11 +166,28 @@ def main():
         pid = str(vid.get("photo_id", f"clip_{idx_clipe}"))
         print(f"Processando clipe {idx_clipe+1}: ID {pid}...")
         
+        # 1. Filtro Preventivo de Crianças nos Metadados
+        tem_c_meta, motivo_meta = curadoria_ia.verificar_metadados_tem_crianca(vid)
+        if tem_c_meta:
+            print(f"DESCARTE: Clipe {pid} descartado da compilação ({motivo_meta}).")
+            continue
+
         raw_clip = f"/tmp/raw_long_{idx_clipe}.mp4"
         try:
             baixar_video_kwai(vid, raw_clip)
         except Exception as e:
             print(f"Erro ao baixar clipe {pid}: {e}. Pulando...")
+            continue
+
+        # 2. Filtro Visual e OCR de Crianças no Vídeo
+        tem_c_vis, motivo_vis = curadoria_ia.detectar_crianca_no_video(raw_clip)
+        if tem_c_vis:
+            print(f"DESCARTE: Clipe {pid} descartado da compilação ({motivo_vis}).")
+            if os.path.exists(raw_clip):
+                try:
+                    os.remove(raw_clip)
+                except Exception:
+                    pass
             continue
             
         dur = obter_duracao_video(raw_clip)

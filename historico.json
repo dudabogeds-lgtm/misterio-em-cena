@@ -38,7 +38,9 @@
     "5212503731347432000",
     "5215599955624996000",
     "5246562203889609000",
-    "5242621550807074000"
+    "5242621550807074000",
+    "5212503731580938000",
+    "5217288803411466000"
   ],
   "uploads_youtube": [
     {
@@ -214,6 +216,19 @@
       "youtube_id": "6hzdIqEjEFY",
       "url": "https://youtube.com/shorts/6hzdIqEjEFY",
       "titulo": "Inacreditável o que rolou aqui (quando a coisa ta ficando boa e) 🤣 #shorts #viral #humor #memes"
+    },
+    {
+      "photo_id": "5217288803411466000",
+      "youtube_id": "3JTcp6I4z0s",
+      "url": "https://youtube.com/shorts/3JTcp6I4z0s",
+      "titulo": "Eu quase passei mal de rir: 8 2 Goreusando memes 💀 #shorts #viral #humor #memes"
+    }
+  ],
+  "descartados_crianca": [
+    {
+      "photo_id": "5212503731580938000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 2 anos)",
+      "timestamp": "2026-12-02T23:53:06.010263"
     }
   ]
 }

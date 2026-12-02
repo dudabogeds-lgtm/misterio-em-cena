@@ -617,9 +617,19 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     for cand in assuntos_candidatos:
         cand_limpo = " ".join(cand.split()).strip(".!?,-_ ")
         cand_lower = cand_limpo.lower()
-        if len(cand_limpo) >= 6 and not any(fl in cand_lower for fl in frases_lixo):
-            assunto_real = cand_limpo
-            break
+        
+        # Ignora marcas d'agua, arrobas, sequencias numericas e lixo
+        letras = len(re.findall(r'[a-zA-ZáéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ]', cand_limpo))
+        digitos = len(re.findall(r'[0-9]', cand_limpo))
+        palavras = [p for p in cand_limpo.split() if len(p) >= 2]
+        
+        if len(cand_limpo) < 8 or len(palavras) < 2 or (digitos / max(1, len(cand_limpo)) > 0.25):
+            continue
+        if any(fl in cand_lower for fl in frases_lixo) or any(wm in cand_lower for wm in ["goreusando", "repost", "download", "watermark", "kwai", "tiktok"]):
+            continue
+            
+        assunto_real = cand_limpo
+        break
 
     # Repertório amplo e autoral de ângulos para quando não houver texto explícito
     banco_angulos = [

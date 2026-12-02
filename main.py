@@ -602,10 +602,19 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
         assuntos_candidatos.append(caption_clean)
 
+    frases_lixo = [
+        "segue para mais", "segue pra mais", "segue o perfil", "segui para mais",
+        "ja segue", "já segue", "curte e compartilha", "deixa o like", "se inscreva",
+        "assista ate o final", "assista até o final", "espera o final", "link na bio",
+        "comente", "compartilhe", "vídeo novo", "video novo", "veja ate o fim",
+        "veja até o final", "bom dia", "boa tarde", "boa noite"
+    ]
+
     assunto_real = ""
     for cand in assuntos_candidatos:
-        cand_limpo = " ".join(cand.split())
-        if len(cand_limpo) >= 6:
+        cand_limpo = " ".join(cand.split()).strip(".!?,-_ ")
+        cand_lower = cand_limpo.lower()
+        if len(cand_limpo) >= 6 and not any(fl in cand_lower for fl in frases_lixo):
             assunto_real = cand_limpo
             break
 

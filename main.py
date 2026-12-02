@@ -533,83 +533,131 @@ def extrair_thumbnail(video_path, output_path="thumb_humor.jpg"):
 # ==========================================
 # METADADOS: TÍTULOS E HASHTAGS VIRAIS
 # ==========================================
-def gerar_metadados_humor(video_obj, indice=1):
+def extrair_texto_frames(video_path):
+    """
+    Usa Tesseract OCR para ler o texto escrito no próprio meme/vídeo do Kwai.
+    """
+    ocr_lines = []
+    try:
+        for ts in [1.5, 3.0, 4.5]:
+            f_img = f"/tmp/ocr_title_{ts}.jpg"
+            subprocess.run([
+                "ffmpeg", "-y", "-ss", str(ts), "-i", video_path,
+                "-vframes", "1", "-vf", "crop=in_w:in_h*0.5:0:in_h*0.15",
+                f_img
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if os.path.exists(f_img):
+                res_ocr = subprocess.run(["tesseract", f_img, "stdout", "-l", "por+eng"], capture_output=True, text=True, timeout=5)
+                for line in res_ocr.stdout.splitlines():
+                    clean_l = re.sub(r'[^a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ\s]', '', line).strip()
+                    clean_l = re.sub(r'\s+', ' ', clean_l)
+                    if len(clean_l) >= 8 and len(clean_l.split()) >= 2:
+                        ocr_lines.append(clean_l)
+            if ocr_lines:
+                break
+    except Exception as e:
+        print(f"Aviso no OCR de cena: {e}")
+    return ocr_lines
+
+
+# ==========================================
+# METADADOS: TÍTULOS E LEGENDAS CONTEXTUAIS
+# ==========================================
+def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores=None):
+    if titulos_anteriores is None:
+        titulos_anteriores = []
+
+    # 1. Extração do assunto real específico do vídeo
+    cover_cap = (video_obj.get("coverCaption") or "").strip()
     caption = (video_obj.get("caption") or "").strip()
-    caption_clean = re.sub(r'#\w+', '', caption)
-    caption_clean = re.sub(r'@\w+', '', caption_clean).strip()
-    
-    titulos_criativos = [
-        "NÃO ACREDITO QUE ELE FEZ ISSO! 😂",
-        "QUANDO VOCÊ MENOS ESPERA KKKKK 🤣",
-        "O FINAL É O MELHOR DE TODOS! 😭😂",
-        "EU TÔ PASSANDO MAL DE RIR KKKK 😂",
-        "ESSA PASSOU DE TODOS OS LIMITES 🤣",
-        "QUEM NUNCA PASSOU POR ISSO? 😂",
-        "SOCORRO, NÃO CONSIGO PARAR DE RIR! 💀😂",
-        "FOI DE ZERO A CEM MUITO RÁPIDO KKKK 😂",
-        "O BRASILEIRO PRECISA SER ESTUDADO KKKK 🇧🇷😂",
-        "EU NÃO TAVA ESPERANDO POR ESSE FINAL 😭🤣",
-        "TENTE NÃO RIR COM ESSE VÍDEO KKKK 😂",
-        "A CARA DELE NO FINAL FOI O AUGE 🤣",
-        "ESSA É PRA ACABAR COM O DIA KKKK 😂",
-        "IMPOSSÍVEL ASSISTIR SEM DAR RISADA 🤣",
-        "OLHA O NÍVEL DESSA CRIATURA KKKK 💀😂"
-    ]
-    
-    pares_virais = [
-        ("OLHA O QUE ACONTECEU NO VÍDEO", "Você não vai acreditar no final kkkk"),
-        ("ESPERA ATÉ O FINAL PRA VER", "Eu não tava esperando por isso kkkk"),
-        ("NÃO ACREDITO QUE ELE FEZ ISSO", "Olha só a audácia da criatura kkkk"),
-        ("ESSA PASSOU DE TODOS OS LIMITES", "Tô rindo disso até agora kkkk"),
-        ("QUANDO VOCÊ MENOS ESPERA", "O final é o melhor de todos kkkk"),
-        ("OLHA PRA VOCÊ VER O QUE ACONTECEU", "Eu tô passando mal de rir kkkk"),
-        ("O BRASILEIRO PRECISA SER ESTUDADO", "Não tem limites pra isso kkkk"),
-        ("A CARA DELE NO FINAL FOI TUDO", "Socorro, não consigo parar de rir kkkk")
-    ]
-    
+    caption_clean = re.sub(r'[#@]\w+', '', caption).strip()
+    caption_clean = re.sub(r'[\r\n]+', ' ', caption_clean).strip()
+
+    assuntos_candidatos = []
+    if cover_cap and len(cover_cap) >= 5:
+        assuntos_candidatos.append(cover_cap)
+
+    if raw_path and os.path.exists(raw_path):
+        ocr_encontrados = extrair_texto_frames(raw_path)
+        for ot in ocr_encontrados:
+            assuntos_candidatos.append(ot)
+
     if caption_clean and len(caption_clean) >= 6 and caption_clean != "...":
-        titulo_base = caption_clean[:55].strip()
-        texto_principal = "OLHA O QUE ACONTECEU NO VÍDEO"
-        subtitulo = caption_clean[:40].strip()
+        assuntos_candidatos.append(caption_clean)
+
+    assunto_real = ""
+    for cand in assuntos_candidatos:
+        cand_limpo = re.sub(r'[\r\n]+', ' ', cand).strip()
+        if len(cand_limpo) >= 6:
+            assunto_real = cand_limpo
+            break
+
+    # 2. Definição do título e da faixa central de acordo com o tema real
+    if assunto_real:
+        assunto_fmt = assunto_real.rstrip(".!?,")
+        if len(assunto_fmt) > 55:
+            assunto_fmt = assunto_fmt[:55].rsplit(" ", 1)[0]
+
+        terminacoes = ["😂", "KKKK 😂", "🤣", "NÃO AGUENTO KKKK 😂", "EU RI MUITO KKKK 🤣"]
+        term = random.choice(terminacoes)
+        titulo_base = f"{assunto_fmt} {term}"
+
+        texto_principal = assunto_fmt.upper()
+        if len(texto_principal) > 30:
+            texto_principal = texto_principal[:30].rsplit(" ", 1)[0]
+        subtitulo = "Olha o que aconteceu até o final 😂"
     else:
-        par = random.choice(pares_virais)
+        # Repertório variado para nunca gerar títulos idênticos
+        temas_variados = [
+            ("QUANDO O AMIGO TENTA AJUDAR", "E só piora tudo no final kkkk"),
+            ("A AUDÁCIA DESSA PESSOA", "Não teve um pingo de vergonha kkkk"),
+            ("O FINAL DESSE VÍDEO", "Aconteceu o que ninguém esperava kkkk"),
+            ("QUANDO VOCÊ ACHA QUE TÁ CERTO", "E descobre da pior forma kkkk"),
+            ("A REAÇÃO DELE FOI A MELHOR", "Não conseguiu disfarçar nada kkkk"),
+            ("O BRASILEIRO NÃO TEM LIMITES", "Olha a ideia que o cara teve kkkk"),
+            ("TENTOU FAZER O DIFÍCIL", "E o resultado foi esse aí kkkk"),
+            ("QUANDO ACONTECE DO NADA", "Foi de zero a cem em segundos kkkk"),
+            ("QUEM NUNCA FEZ UMA DESSAS", "Passou vergonha no crédito kkkk")
+        ]
+        par = random.choice(temas_variados)
         texto_principal = par[0]
         subtitulo = par[1]
-        titulo_base = random.choice(titulos_criativos)
-        
-    # Título viral com múltiplas hashtags recomendadas pelo YouTube
+        titulo_base = f"{texto_principal} {random.choice(['😂', 'KKKK 🤣', '💀😂'])}"
+
+    # Garante que não repete títulos já publicados no histórico
+    for prev in titulos_anteriores:
+        if prev and titulo_base.lower() in prev.lower():
+            titulo_base += f" #{indice}"
+            break
+
     titulo = f"{titulo_base} #shorts #viral #humor #memes"
     if len(titulo) > 95:
         titulo = f"{titulo_base[:55]} #shorts #viral #humor"
-        
-    # Pacote completo de hashtags virais de alto engajamento no YouTube
+
     hashtags_bloco = (
         "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "
-        "#comédia #videosengracados #tentenaorir #rindomuito #memebr #memesbrasil "
-        "#brasil #explorar #fyp #foryou #viralvideo #status #piadas #shortsfeed"
+        "#videosengracados #tentenaorir #rindomuito #memebr #memesbrasil "
+        "#explorar #fyp #foryou #viralvideo #piadas #shortsfeed"
     )
-    
+
     descricao = (
         f"{titulo_base}\n\n"
-        f"😂 Os melhores memes e vídeos mais engraçados da internet todos os dias!\n\n"
-        f"👍 Gostou? Deixe seu LIKE e se INSCREVA no canal para não perder nenhuma risada!\n"
-        f"💬 Deixe nos comentários qual foi a sua reação assistindo esse vídeo!\n\n"
+        f"😂 Situação do vídeo: {texto_principal}!\n\n"
+        f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada!\n"
+        f"💬 Comente o que você achou dessa cena aqui embaixo!\n\n"
         f"📌 Aviso de Direitos e Créditos:\n"
         f"Este canal é dedicado ao entretenimento e à curadoria dos melhores momentos da web.\n"
-        f"Todos os direitos de imagem e áudio pertencem aos seus respectivos criadores.\n"
-        f"Caso seja o detentor dos direitos de algum conteúdo e deseje créditos ou remoção, entre em contato conosco.\n\n"
+        f"Todos os direitos pertencem aos seus respectivos criadores.\n\n"
         f"{hashtags_bloco}"
     )
-    
+
     tags = [
         "shorts", "short", "youtube shorts", "humor", "comedia", "comédia",
         "memes", "memes brasil", "videos engraçados", "vídeos engraçados",
-        "tente não rir", "tente nao rir", "risadas", "engraçado", "engracado",
-        "viral", "vídeo viral", "piadas", "meme", "memes engraçados",
-        "kwai humor", "tiktok humor", "videos de comedia", "rindo alto",
-        "melhores memes", "brasil humor", "momentos engraçados"
+        "tente não rir", "risadas", "engraçado", "viral", "vídeo viral",
+        "piadas", "meme", "memes engraçados", "kwai humor", "comédia brasil"
     ]
-    
+
     return titulo, descricao, tags, texto_principal, subtitulo
 
 def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
@@ -796,7 +844,8 @@ def main():
     print(f"\n>> Vídeo APROVADO para publicação: ID {pid}")
 
     # 3. Metadados e Legenda Engraçada de acordo com o vídeo
-    titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)
+    titulos_ant = [u.get("titulo") for u in historico.get("uploads_youtube", [])]
+    titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1, raw_path=raw_path, titulos_anteriores=titulos_ant)
     if textos_autorais.get("faixa_texto"):
         texto_principal = textos_autorais["faixa_texto"]
     print(f"Título: {titulo}")

@@ -131,3 +131,122 @@ def auditar_direitos_e_originalidade(video_obj, tem_intro_autoral=True, tem_edic
         "motivos": motivos,
         "parecer": parecer
     }
+
+
+# ==========================================
+# DETECÇÃO E FILTRAGEM INTELIGENTE DE CRIANÇAS
+# ==========================================
+TERMOS_CRIANCA = [
+    "crianca", "criancas", "criança", "crianças",
+    "bebe", "bebes", "bebê", "bebês",
+    "nenem", "nenens", "neném", "nenéns",
+    "filho", "filha", "filhos", "filhas", "filhinho", "filhinha",
+    "moleque", "molequinho", "molequinha",
+    "garoto", "garota", "garotinho", "garotinha",
+    "menino", "menina", "menininho", "menininha",
+    "pivete", "sobrinho", "sobrinha", "neto", "neta", "netinho", "netinha",
+    "priminho", "priminha", "toddler", "infantil",
+    "chupeta", "mamadeira", "fralda", "recem-nascido", "recém-nascido",
+    "kids", "baby", "child", "children", "creche", "pre-escola", "pré-escola"
+]
+
+def verificar_crianca_em_texto(texto):
+    if not texto:
+        return False, None
+    import unicodedata
+    norm = unicodedata.normalize("NFKD", str(texto)).encode("ASCII", "ignore").decode("utf-8").lower()
+    for termo in TERMOS_CRIANCA:
+        if re.search(r"\b" + re.escape(termo) + r"\b", norm):
+            return True, termo
+    return False, None
+
+def verificar_metadados_tem_crianca(video_obj):
+    textos = []
+    if video_obj.get("caption"):
+        textos.append(video_obj["caption"])
+    if video_obj.get("coverCaption"):
+        textos.append(video_obj["coverCaption"])
+    if video_obj.get("tags"):
+        textos.extend([str(t) for t in video_obj["tags"]])
+    if video_obj.get("photoTags"):
+        textos.extend([str(t) for t in video_obj["photoTags"]])
+    if video_obj.get("music"):
+        textos.append(str(video_obj["music"]))
+    
+    texto_total = " ".join(textos)
+    tem_c, termo = verificar_crianca_em_texto(texto_total)
+    if tem_c:
+        return True, f"Metadados mencionam criança ('{termo}')"
+    return False, None
+
+def detectar_crianca_no_video(video_path):
+    """
+    Analisa os quadros do vídeo para detectar presença de crianças:
+    1. OCR nos quadros (identifica textos/memes mencionando criança/bebê/filho)
+    2. Detecção facial com estimativa de idade por IA (Age & Gender)
+    """
+    from PIL import Image
+
+    # Obter duração do vídeo
+    try:
+        dur_res = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", video_path],
+            capture_output=True, text=True, check=True
+        )
+        duration = float(dur_res.stdout.strip())
+    except Exception:
+        duration = 10.0
+
+    # Amostrar 5 pontos ao longo do vídeo (15%, 35%, 55%, 75%, 90%)
+    timestamps = [duration * p for p in [0.15, 0.35, 0.55, 0.75, 0.90]]
+
+    ag_predictor = None
+    try:
+        from age_and_gender import AgeAndGender
+        ag_predictor = AgeAndGender()
+    except Exception as e:
+        print(f"Aviso: detector facial AgeAndGender não carregado: {e}")
+
+    for idx, ts in enumerate(timestamps):
+        frame_path = f"/tmp/check_child_{idx}.jpg"
+        subprocess.run([
+            "ffmpeg", "-y", "-ss", f"{ts:.2f}", "-i", video_path,
+            "-vframes", "1", "-q:v", "2", frame_path
+        ], capture_output=True)
+
+        if not os.path.exists(frame_path):
+            continue
+
+        try:
+            # 1. OCR no quadro
+            try:
+                ocr_res = subprocess.run(["tesseract", frame_path, "stdout"], capture_output=True, text=True, timeout=5)
+                ocr_text = ocr_res.stdout
+                tem_c, termo = verificar_crianca_em_texto(ocr_text)
+                if tem_c:
+                    print(f"Criança identificada via texto na tela (OCR: '{termo}') aos {ts:.1f}s")
+                    return True, f"Texto de criança na tela ({termo})"
+            except Exception:
+                pass
+
+            # 2. IA Facial: estimativa de idade
+            if ag_predictor:
+                try:
+                    img = Image.open(frame_path).convert("RGB")
+                    preds = ag_predictor.predict(img)
+                    for p in preds:
+                        age_val = p.get("age", {}).get("value", 99)
+                        conf = p.get("age", {}).get("confidence", 0)
+                        if age_val <= 13:
+                            print(f"Criança detectada visualmente aos {ts:.1f}s (Idade estimada: {age_val} anos, confiança {conf}%)")
+                            return True, f"Rosto de criança detectado (Idade estimada: {age_val} anos)"
+                except Exception as e:
+                    print(f"Aviso na análise de quadro {ts:.1f}s: {e}")
+        finally:
+            if os.path.exists(frame_path):
+                try:
+                    os.remove(frame_path)
+                except Exception:
+                    pass
+
+    return False, None

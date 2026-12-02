@@ -443,29 +443,34 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     ]
     subprocess.run(cmd_main, check=True)
 
-    # 4. Se houver áudio de introdução, cria clipe inicial e concatena antes da piada
-    if intro_audio_path and os.path.exists(intro_audio_path):
+    # 4. Gancho Viral (Teaser de 1.5s do Clímax no início para prender retenção e evitar swipe)
+    if duracao_total >= 5.0:
         try:
-            dur_intro = min(max(obter_duracao_video(intro_audio_path), 1.5), 3.0)
-            filter_complex_intro = (
+            dur_hook = 1.5
+            t_hook_start = max(1.0, duracao_total * 0.70)
+            banner_hook_path = "/tmp/banner_hook.png"
+            criar_faixa_central("ESPERA O FINAL... 😱", "Veja como isso começou 👇", out_path=banner_hook_path, width=720, height=100)
+            
+            filter_complex_hook = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
                 f"[1:v]{crop_prank},"
                 f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
-                f"color=c=black:s=720x1280:d={dur_intro}:r=30[bg];"
+                f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"
                 f"[b1][bot]overlay=0:670[b2];"
                 f"[b2][2:v]overlay=0:570[v]"
             )
-            cmd_intro = [
+            
+            cmd_hook = [
                 "ffmpeg", "-y",
                 "-i", topo_path,
+                "-ss", str(t_hook_start), "-t", str(dur_hook),
                 "-i", input_path,
-                "-i", banner_path,
-                "-i", intro_audio_path,
-                "-filter_complex", filter_complex_intro,
+                "-i", banner_hook_path,
+                "-filter_complex", filter_complex_hook,
                 "-map", "[v]",
-                "-map", "3:a",
-                "-t", str(dur_intro),
+                "-map", "1:a?",
+                "-t", str(dur_hook),
                 "-c:v", "libx264",
                 "-preset", "fast",
                 "-crf", "20",
@@ -474,13 +479,13 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                 "-b:a", "192k",
                 "-ar", "44100",
                 "-ac", "2",
-                "/tmp/seg_intro_final.mp4"
+                "/tmp/seg_hook_final.mp4"
             ]
-            subprocess.run(cmd_intro, check=True)
+            subprocess.run(cmd_hook, check=True)
 
             cmd_concat = [
                 "ffmpeg", "-y",
-                "-i", "/tmp/seg_intro_final.mp4",
+                "-i", "/tmp/seg_hook_final.mp4",
                 "-i", "/tmp/seg_main_final.mp4",
                 "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
                 "-map", "[v]",
@@ -496,10 +501,10 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                 output_path
             ]
             subprocess.run(cmd_concat, check=True)
-            print("Video com introducao autoral e piada requadrada concatenados com sucesso!")
+            print("Gancho inicial do clímax e vídeo principal concatenados com sucesso!")
             return output_path
-        except Exception as e_intro:
-            print(f"Aviso ao renderizar introducao ({e_intro}), mantendo o video principal sem cortes.")
+        except Exception as e_hook:
+            print(f"Aviso ao renderizar gancho inicial ({e_hook}), mantendo vídeo principal sem cortes.")
 
     import shutil
     shutil.move("/tmp/seg_main_final.mp4", output_path)
@@ -563,6 +568,16 @@ def extrair_texto_frames(video_path):
 # ==========================================
 # METADADOS: TÍTULOS E LEGENDAS CONTEXTUAIS
 # ==========================================
+def similaridade_titulos(t1, t2):
+    if not t1 or not t2:
+        return 0.0
+    w1 = set(re.findall(r'[a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ]{3,}', t1.lower()))
+    w2 = set(re.findall(r'[a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ]{3,}', t2.lower()))
+    if not w1 or not w2:
+        return 0.0
+    return len(w1 & w2) / max(len(w1), len(w2))
+
+
 def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores=None):
     if titulos_anteriores is None:
         titulos_anteriores = []
@@ -570,8 +585,8 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     # 1. Extração do assunto real específico do vídeo
     cover_cap = (video_obj.get("coverCaption") or "").strip()
     caption = (video_obj.get("caption") or "").strip()
-    caption_clean = re.sub(r'[#@]\w+', '', caption).strip()
-    caption_clean = re.sub(r'[\r\n]+', ' ', caption_clean).strip()
+    caption_clean = re.sub(r"[#@]\w+", "", caption).strip()
+    caption_clean = " ".join(caption_clean.split())
 
     assuntos_candidatos = []
     if cover_cap and len(cover_cap) >= 5:
@@ -587,52 +602,83 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
 
     assunto_real = ""
     for cand in assuntos_candidatos:
-        cand_limpo = re.sub(r'[\r\n]+', ' ', cand).strip()
+        cand_limpo = " ".join(cand.split())
         if len(cand_limpo) >= 6:
             assunto_real = cand_limpo
             break
 
-    # 2. Definição do título e da faixa central de acordo com o tema real
+    # Repertório amplo e autoral de ângulos para quando não houver texto explícito
+    banco_angulos = [
+        {"faixa": "ACHOU QUE IA DAR CERTO", "sub": "Espere até ver o desfecho 😂", "titulo": "Ele não tava esperando por esse final kkkk"},
+        {"faixa": "QUANDO O AMIGO TENTA AJUDAR", "sub": "E só piora tudo no final 🤣", "titulo": "Com um amigo desse você nem precisa de inimigo"},
+        {"faixa": "A AUDÁCIA DESSA PESSOA", "sub": "Não teve um pingo de vergonha 💀", "titulo": "Olha a cara de pau dessa criatura kkkk"},
+        {"faixa": "O BRASILEIRO NÃO TEM LIMITES", "sub": "Olha a ideia que o cara teve 😂", "titulo": "A NASA com certeza precisa estudar o brasileiro"},
+        {"faixa": "QUANDO ACONTECE DO NADA", "sub": "Foi de zero a cem em segundos 🤣", "titulo": "Eu quase passei mal de rir com esse susto"},
+        {"faixa": "A REAÇÃO DELE FOI A MELHOR", "sub": "Não conseguiu disfarçar nada 😭", "titulo": "A expressão no rosto dele entregou tudo kkkk"},
+        {"faixa": "TENTOU FAZER O DIFÍCIL", "sub": "E o resultado foi esse aí 💀", "titulo": "Quem mandou inventar moda na hora errada"},
+        {"faixa": "QUANDO VOCÊ ACHA QUE TÁ CERTO", "sub": "E descobre da pior forma 😂", "titulo": "A certeza durou apenas dois segundos"},
+        {"faixa": "QUEM NUNCA PASSOU POR ISSO", "sub": "Vergonha no débito e no crédito 🤣", "titulo": "Se eu não visse gravado eu não acreditava"},
+        {"faixa": "O PLANO ERA PERFEITO", "sub": "Só esqueceram de combinar os detalhes 💀", "titulo": "Tudo ia bem até esse momento exato"},
+        {"faixa": "PRESTE ATENÇÃO NO FINAL", "sub": "O final desse vídeo é o auge 😂", "titulo": "Eu duvido você assistir sem dar risada"},
+        {"faixa": "NÃO É POSSÍVEL UMA COISA DESSAS", "sub": "Olha o nível da resenha 🤣", "titulo": "Alguém precisa colocar juízo nessa turma"},
+        {"faixa": "QUANDO O KARMA É IMEDIATO", "sub": "A conta chegou na mesma hora 💀", "titulo": "O troco veio mais rápido do que o esperado"},
+        {"faixa": "O MOMENTO EXATO DA TRAGÉDIA", "sub": "Dava pra ver que ia dar ruim 😂", "titulo": "Já começou errado desde o primeiro segundo"},
+        {"faixa": "ELE PENSOU QUE NINGUÉM VIU", "sub": "Mas a câmera pegou tudinho 🤣", "titulo": "A tentativa de disfarçar foi a melhor parte"}
+    ]
+
+    # 2. Definição da faixa central e do título diferenciado
     if assunto_real:
         assunto_fmt = assunto_real.rstrip(".!?,")
-        if len(assunto_fmt) > 55:
-            assunto_fmt = assunto_fmt[:55].rsplit(" ", 1)[0]
-
-        terminacoes = ["😂", "KKKK 😂", "🤣", "NÃO AGUENTO KKKK 😂", "EU RI MUITO KKKK 🤣"]
-        term = random.choice(terminacoes)
-        titulo_base = f"{assunto_fmt} {term}"
+        if len(assunto_fmt) > 40:
+            assunto_fmt = assunto_fmt[:40].rsplit(" ", 1)[0]
 
         texto_principal = assunto_fmt.upper()
-        if len(texto_principal) > 30:
-            texto_principal = texto_principal[:30].rsplit(" ", 1)[0]
-        subtitulo = "Olha o que aconteceu até o final 😂"
-    else:
-        # Repertório variado para nunca gerar títulos idênticos
-        temas_variados = [
-            ("QUANDO O AMIGO TENTA AJUDAR", "E só piora tudo no final kkkk"),
-            ("A AUDÁCIA DESSA PESSOA", "Não teve um pingo de vergonha kkkk"),
-            ("O FINAL DESSE VÍDEO", "Aconteceu o que ninguém esperava kkkk"),
-            ("QUANDO VOCÊ ACHA QUE TÁ CERTO", "E descobre da pior forma kkkk"),
-            ("A REAÇÃO DELE FOI A MELHOR", "Não conseguiu disfarçar nada kkkk"),
-            ("O BRASILEIRO NÃO TEM LIMITES", "Olha a ideia que o cara teve kkkk"),
-            ("TENTOU FAZER O DIFÍCIL", "E o resultado foi esse aí kkkk"),
-            ("QUANDO ACONTECE DO NADA", "Foi de zero a cem em segundos kkkk"),
-            ("QUEM NUNCA FEZ UMA DESSAS", "Passou vergonha no crédito kkkk")
+        subtitulos_opcoes = [
+            "Espere até ver o final 😂",
+            "Olha o que aconteceu no final 🤣",
+            "Preste muita atenção no final 💀",
+            "Você não vai acreditar no desfecho 😂"
         ]
-        par = random.choice(temas_variados)
-        texto_principal = par[0]
-        subtitulo = par[1]
-        titulo_base = f"{texto_principal} {random.choice(['😂', 'KKKK 🤣', '💀😂'])}"
+        subtitulo = random.choice(subtitulos_opcoes)
+        
+        titulos_candidatos = [
+            f"Ele não esperava por esse final: {assunto_fmt.lower()} kkkk",
+            f"Olha o que aconteceu: {assunto_fmt.lower()} 😂",
+            f"Inacreditável o que rolou aqui ({assunto_fmt.lower()}) 🤣",
+            f"Eu quase passei mal de rir com isso! {assunto_fmt.lower()} 💀"
+        ]
+        titulo_base = random.choice(titulos_candidatos)
+    else:
+        # Escolhe um ângulo que NÃO seja similar aos anteriores
+        random.shuffle(banco_angulos)
+        escolhido = banco_angulos[0]
+        for angulo in banco_angulos:
+            sim_max = max([similaridade_titulos(angulo["titulo"], prev) for prev in titulos_anteriores] or [0])
+            if sim_max < 0.40:
+                escolhido = angulo
+                break
+        
+        texto_principal = escolhido["faixa"]
+        subtitulo = escolhido["sub"]
+        emojis_term = random.choice(["😂", "KKKK 🤣", "💀😂", "😭😂"])
+        titulo_base = f"{escolhido['titulo']} {emojis_term}"
 
-    # Garante que não repete títulos já publicados no histórico
+    # Garante que o título seja rigorosamente único
+    titulo_base_limpo = titulo_base
     for prev in titulos_anteriores:
-        if prev and titulo_base.lower() in prev.lower():
-            titulo_base += f" #{indice}"
+        if prev and (similaridade_titulos(titulo_base_limpo, prev) > 0.50 or titulo_base_limpo.lower() in prev.lower()):
+            variacoes = [
+                f"{titulo_base_limpo} (PARTE {indice})",
+                f"{titulo_base_limpo} - RIR ATÉ O FIM",
+                f"NOVO: {titulo_base_limpo}",
+                f"{titulo_base_limpo} #VIRAL{indice}"
+            ]
+            titulo_base_limpo = random.choice(variacoes)
             break
 
-    titulo = f"{titulo_base} #shorts #viral #humor #memes"
+    titulo = f"{titulo_base_limpo} #shorts #viral #humor #memes"
     if len(titulo) > 95:
-        titulo = f"{titulo_base[:55]} #shorts #viral #humor"
+        titulo = f"{titulo_base_limpo[:55]} #shorts #viral #humor"
 
     hashtags_bloco = (
         "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "
@@ -641,9 +687,10 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     )
 
     descricao = (
-        f"{titulo_base}\n\n"
-        f"😂 Situação do vídeo: {texto_principal}!\n\n"
-        f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada!\n"
+        f"{titulo_base_limpo}\n\n"
+        f"😂 Resumo da cena: {texto_principal}!\n"
+        f"👀 Fique até o final para ver o desfecho hilário.\n\n"
+        f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada diária!\n"
         f"💬 Comente o que você achou dessa cena aqui embaixo!\n\n"
         f"📌 Aviso de Direitos e Créditos:\n"
         f"Este canal é dedicado ao entretenimento e à curadoria dos melhores momentos da web.\n"
@@ -846,8 +893,6 @@ def main():
     # 3. Metadados e Legenda Engraçada de acordo com o vídeo
     titulos_ant = [u.get("titulo") for u in historico.get("uploads_youtube", [])]
     titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1, raw_path=raw_path, titulos_anteriores=titulos_ant)
-    if textos_autorais.get("faixa_texto"):
-        texto_principal = textos_autorais["faixa_texto"]
     print(f"Título: {titulo}")
     print(f"Texto Faixa Principal: {texto_principal}")
     print(f"Subtítulo / Contexto: {subtitulo}")

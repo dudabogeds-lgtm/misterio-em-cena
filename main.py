@@ -704,41 +704,96 @@ def main():
     else:
         candidatos = sorted(videos, key=lambda x: int(x.get("timestamp") or 0), reverse=True)
 
-    # Seleciona o vídeo mais recente que ainda não foi postado
+    # Seleciona o vídeo mais recente que passe em todos os filtros de segurança e qualidade
     video_escolhido = None
+    raw_path = None
+    textos_autorais = None
+
     for vid in candidatos:
         pid = str(vid.get("photo_id"))
-        if args.force or (pid not in historico["postados_kwai"]):
-            video_escolhido = vid
-            break
+        if not args.force and (pid in historico["postados_kwai"]):
+            continue
+
+        print(f"\n--- Avaliando candidato Kwai ID {pid} ---")
+
+        # 1. Filtro Preventivo de Crianças nos Metadados
+        tem_crianca_meta, motivo_meta = curadoria_ia.verificar_metadados_tem_crianca(vid)
+        if tem_crianca_meta:
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pois envolve criança nos metadados: {motivo_meta}")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            historico.setdefault("descartados_crianca", []).append({
+                "photo_id": pid,
+                "motivo": motivo_meta,
+                "timestamp": datetime.now().isoformat()
+            })
+            salvar_historico(historico)
+            continue
+
+        # 2. Download para verificação visual e processamento
+        try:
+            cand_raw = baixar_video_kwai(vid, "/tmp/kwai_raw.mp4")
+        except Exception as e:
+            print(f"Erro ao baixar candidato {pid}: {e}. Tentando próximo vídeo...")
+            continue
+
+        # 3. Filtro Visual e OCR de Crianças no Conteúdo do Vídeo
+        print("Executando varredura visual e OCR contra presença de crianças no vídeo...")
+        tem_crianca_vis, motivo_vis = curadoria_ia.detectar_crianca_no_video(cand_raw)
+        if tem_crianca_vis:
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pois foi detectada criança na cena: {motivo_vis}")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            historico.setdefault("descartados_crianca", []).append({
+                "photo_id": pid,
+                "motivo": motivo_vis,
+                "timestamp": datetime.now().isoformat()
+            })
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            continue
+
+        # 4. Auditoria de Direitos e Originalidade
+        print("Iniciando auditoria preventiva de direitos e originalidade...")
+        textos_cand = curadoria_ia.gerar_textos_autorais(vid)
+        auditoria = curadoria_ia.auditar_direitos_e_originalidade(vid, tem_intro_autoral=True, tem_edicao_propria=True)
+        print(f"Status da Auditoria: {auditoria['status']} ({auditoria['pontos_originalidade']} pts)")
+        print(f"Parecer: {auditoria['parecer']}")
+
+        if auditoria["status"] == "BLOQUEADO":
+            print(f"ALERTA: Publicação cancelada pelo sistema de auditoria: {auditoria['parecer']}")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            historico.setdefault("bloqueados", []).append({
+                "photo_id": pid,
+                "motivos": auditoria["motivos"],
+                "parecer": auditoria["parecer"],
+                "timestamp": auditoria["timestamp"]
+            })
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            continue
+
+        # Candidato 100% aprovado!
+        video_escolhido = vid
+        raw_path = cand_raw
+        textos_autorais = textos_cand
+        break
 
     if not video_escolhido:
-        print("Todos os vídeos recentes do perfil já foram postados! Aguardando novas postagens no Kwai.")
+        print("Nenhum vídeo aprovado nos filtros de segurança desta rodada. Aguardando novas postagens no Kwai.")
         sys.exit(0)
 
     pid = str(video_escolhido.get("photo_id"))
-    print(f"Vídeo selecionado para postagem: ID {pid}")
-
-    # 1. Download
-    raw_path = baixar_video_kwai(video_escolhido, "/tmp/kwai_raw.mp4")
-
-    # 2. Auditoria e Classificação com Inteligência Artificial
-    print("Iniciando auditoria preventiva de direitos e originalidade...")
-    textos_autorais = curadoria_ia.gerar_textos_autorais(video_escolhido)
-    auditoria = curadoria_ia.auditar_direitos_e_originalidade(video_escolhido, tem_intro_autoral=True, tem_edicao_propria=True)
-    print(f"Status da Auditoria: {auditoria['status']} ({auditoria['pontos_originalidade']} pts)")
-    print(f"Parecer: {auditoria['parecer']}")
-
-    if auditoria["status"] == "BLOQUEADO":
-        print("ALERTA: Publicação automática cancelada por segurança pelo sistema de auditoria.")
-        historico.setdefault("bloqueados", []).append({
-            "photo_id": pid,
-            "motivos": auditoria["motivos"],
-            "parecer": auditoria["parecer"],
-            "timestamp": auditoria["timestamp"]
-        })
-        salvar_historico(historico)
-        sys.exit(0)
+    print(f"\n>> Vídeo APROVADO para publicação: ID {pid}")
 
     # 3. Metadados e Legenda Engraçada de acordo com o vídeo
     titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1)

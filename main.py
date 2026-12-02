@@ -196,10 +196,10 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     - No clímax final (últimos segundos da piada), ele solta o famoso 'Ôôôô...' e cai na risada junto aos jurados.
     """
     if duracao_total > 10.0:
-        t_laugh_duration = min(6.0, max(3.5, duracao_total * 0.32))
+        t_laugh_duration = min(4.5, max(3.0, duracao_total * 0.22))
         t_still_duration = duracao_total - t_laugh_duration
     else:
-        t_still_duration = max(1.0, duracao_total * 0.55)
+        t_still_duration = max(1.0, duracao_total * 0.70)
         t_laugh_duration = duracao_total - t_still_duration
 
     # Frame parado com o rapaz prestando atenção olhando reto pra frente (segundo 00:00:00.0)
@@ -448,8 +448,11 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     # 4. Gancho Viral (Teaser de 1.5s do Clímax no início para prender retenção e evitar swipe)
     if duracao_total >= 5.0:
         try:
-            dur_hook = 1.5
-            t_hook_start = max(1.0, duracao_total * 0.70)
+            dur_hook = 1.8
+            t_hook_start = max(1.0, duracao_total * 0.72)
+            if t_hook_start + dur_hook > duracao_total:
+                t_hook_start = max(0.5, duracao_total - dur_hook - 0.2)
+
             banner_hook_path = "/tmp/banner_hook.png"
             criar_faixa_central("ESPERA O FINAL... 😱", "Veja como isso começou 👇", out_path=banner_hook_path, width=720, height=100)
             
@@ -489,7 +492,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                 "ffmpeg", "-y",
                 "-i", "/tmp/seg_hook_final.mp4",
                 "-i", "/tmp/seg_main_final.mp4",
-                "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
+                "-filter_complex", "[0:v]setpts=PTS-STARTPTS[v0];[0:a]asetpts=PTS-STARTPTS[a0];[1:v]setpts=PTS-STARTPTS[v1];[1:a]asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
                 "-map", "[v]",
                 "-map", "[a]",
                 "-c:v", "libx264",
@@ -639,24 +642,27 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
 
     # 2. Definição da faixa central e do título diferenciado
     if assunto_real:
-        assunto_fmt = assunto_real.rstrip(".!?,")
-        if len(assunto_fmt) > 40:
-            assunto_fmt = assunto_fmt[:40].rsplit(" ", 1)[0]
+        assunto_fmt = assunto_real.rstrip(".!?,-_ ")
+        assunto_fmt = re.sub(r"(e|de|do|da|com|em|por|para|pra|que|o|a|os|as|no|na)$", "", assunto_fmt, flags=re.IGNORECASE).strip()
+        if len(assunto_fmt) > 38:
+            assunto_fmt = assunto_fmt[:38].rsplit(" ", 1)[0]
 
         texto_principal = assunto_fmt.upper()
         subtitulos_opcoes = [
             "Espere até ver o final 😂",
             "Olha o que aconteceu no final 🤣",
             "Preste muita atenção no final 💀",
-            "Você não vai acreditar no desfecho 😂"
+            "Você não vai acreditar no desfecho 😂",
+            "Veja até o último segundo 😱"
         ]
         subtitulo = random.choice(subtitulos_opcoes)
         
         titulos_candidatos = [
-            f"Ele não esperava por esse final: {assunto_fmt.lower()} kkkk",
-            f"Olha o que aconteceu: {assunto_fmt.lower()} 😂",
-            f"Inacreditável o que rolou aqui ({assunto_fmt.lower()}) 🤣",
-            f"Eu quase passei mal de rir com isso! {assunto_fmt.lower()} 💀"
+            f"Ele não esperava por esse final: {assunto_fmt} kkkk",
+            f"Olha o que aconteceu: {assunto_fmt} 😂",
+            f"Quem mandou inventar moda: {assunto_fmt} 🤣",
+            f"Eu quase passei mal de rir: {assunto_fmt} 💀",
+            f"Quando a pessoa não tem limites: {assunto_fmt} 😂"
         ]
         titulo_base = random.choice(titulos_candidatos)
     else:

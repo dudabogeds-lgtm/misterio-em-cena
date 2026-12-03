@@ -19,7 +19,7 @@ import curadoria_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
-KWAI_PERFIS_POOL = ["somemes08", "Romance_akm", "GarisTeresina"]
+KWAI_PERFIS_POOL = ["somemes08", "memesdobrasil"]
 
 # ==========================================
 # GESTÃO DE HISTÓRICO
@@ -403,17 +403,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     cmd_probe = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", input_path]
     w_in, h_in = map(int, subprocess.check_output(cmd_probe).decode().strip().split(","))
 
-    if split_y is not None:
-        split_y = split_y - (split_y % 2)
-        if split_y < int(h_in * 0.5):
-            print(f"Meme detectado no topo (0..{split_y}). Requadrando pegadinha na base ({split_y}..{h_in})...")
-            crop_prank = f"crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
-        else:
-            print(f"Meme detectado na base ({split_y}..{h_in}). Requadrando pegadinha no topo (0..{split_y})...")
-            crop_prank = f"crop=in_w:trunc({split_y}/2)*2:0:0,"
-    else:
-        print("Cena única (sem meme dividido). Preenchendo tela inteira da parte de baixo...")
-        crop_prank = ""
+    print("Reenquadrando vídeo da piada para preencher a parte inferior sem cortar nada da cena...")
 
     # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
@@ -435,13 +425,13 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     # 3. Renderização do Segmento Principal (Áudio da Piada + ÁUDIO DA REAÇÃO ALTO NO FINAL)
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"[1:v]{crop_prank}"
-        f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
+        f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v];"
-        f"[1:a]volume=1.0[aprank];[0:a]volume=1.0[areac];"
+        f"[0:a]volume=2.2,alimiter=limit=0.98[areac];"
+        f"[1:a]volume=1.0[aprank];"
         f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
     )
 
@@ -478,8 +468,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             
             filter_complex_hook = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                f"[1:v]{crop_prank}"
-                f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
+                f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
                 f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"
                 f"[b1][bot]overlay=0:670[b2];"
@@ -872,6 +861,20 @@ def main():
             continue
 
         print(f"\n--- Avaliando candidato Kwai ID {pid} ---")
+
+        # 0. Filtro Rígido: Apenas HUMOR / MEMES (Rejeita Novelas, Romance, Doramas e Dramas)
+        cap_cand = (vid.get("caption") or "") + " " + (vid.get("coverCaption") or "")
+        cap_cand_lower = cap_cand.lower()
+        termos_novela_bloqueados = [
+            "novela", "romance", "dorama", "casal", "beijo", "traicao", "traição",
+            "drama", "emocionante", "triste", "mininovela", "capitulo", "episodio",
+            "capítulo", "episódio", "namorado", "namorada", "filmes", "series", "séries", "cenasdefilme"
+        ]
+        if any(tn in cap_cand_lower for tn in termos_novela_bloqueados):
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado por conter tema de novela/romance/drama ({cap_cand[:50]}).")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            continue
 
         # 1. Filtro Preventivo de Crianças nos Metadados
         tem_crianca_meta, motivo_meta = curadoria_ia.verificar_metadados_tem_crianca(vid)

@@ -425,7 +425,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     # 3. Renderização do Segmento Principal (Áudio da Piada + ÁUDIO DA REAÇÃO ALTO NO FINAL)
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+        "[1:v]split[v_fg][v_bg];[v_bg]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot];[v_fg]scale=720:610:force_original_aspect_ratio=decrease[fg_bot];[bg_bot][fg_bot]overlay=(W-w)/2:(H-h)/2[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
@@ -468,7 +468,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             
             filter_complex_hook = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                f"[1:v]scale=720:610:force_original_aspect_ratio=decrease,pad=720:610:(ow-iw)/2:(oh-ih)/2:black[bot];"
+                "[1:v]split[v_fg_h][v_bg_h];[v_bg_h]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot_h];[v_fg_h]scale=720:610:force_original_aspect_ratio=decrease[fg_bot_h];[bg_bot_h][fg_bot_h]overlay=(W-w)/2:(H-h)/2[bot];"
                 f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"
                 f"[b1][bot]overlay=0:670[b2];"

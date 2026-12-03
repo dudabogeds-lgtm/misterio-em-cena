@@ -592,9 +592,35 @@ def similaridade_titulos(t1, t2):
     return len(w1 & w2) / max(len(w1), len(w2))
 
 
+def normalizar_titulo_comparacao(t):
+    if not t:
+        return ""
+    t = re.sub(r"[#@]\w+", "", str(t))
+    t = re.sub(r"[^a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ\s]", "", t)
+    return " ".join(t.lower().split())
+
+
+def titulo_eh_repetido(candidato, lista_anteriores_norm):
+    cand_norm = normalizar_titulo_comparacao(candidato)
+    if not cand_norm or len(cand_norm) < 4:
+        return True
+    for prev in lista_anteriores_norm:
+        if not prev:
+            continue
+        if cand_norm == prev:
+            return True
+        if len(cand_norm) >= 10 and (cand_norm in prev or prev in cand_norm):
+            return True
+        if similaridade_titulos(cand_norm, prev) >= 0.35:
+            return True
+    return False
+
+
 def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores=None):
     if titulos_anteriores is None:
         titulos_anteriores = []
+
+    anteriores_norm = [normalizar_titulo_comparacao(t) for t in titulos_anteriores if t]
 
     # 1. Extração do assunto real específico do vídeo
     cover_cap = (video_obj.get("coverCaption") or "").strip()
@@ -627,7 +653,6 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         cand_limpo = " ".join(cand.split()).strip(".!?,-_ ")
         cand_lower = cand_limpo.lower()
         
-        # Ignora marcas d'agua, arrobas, sequencias numericas e lixo
         letras = len(re.findall(r'[a-zA-ZáéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ]', cand_limpo))
         digitos = len(re.findall(r'[0-9]', cand_limpo))
         palavras = [p for p in cand_limpo.split() if len(p) >= 2]
@@ -640,31 +665,50 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         assunto_real = cand_limpo
         break
 
-    # Repertório amplo e autoral de ângulos para quando não houver texto explícito
+    # Banco expandido de ângulos concisos e chamativos (garante nunca repetir)
     banco_angulos = [
         {"faixa": "ACHOU QUE IA DAR CERTO", "sub": "Espere até ver o desfecho 😂", "titulo": "Não esperava por isso"},
-        {"faixa": "QUANDO O AMIGO TENTA AJUDAR", "sub": "E só piora tudo no final 🤣", "titulo": "Com amigo desse nem precisa inimigo"},
-        {"faixa": "A AUDÁCIA DESSA PESSOA", "sub": "Não teve um pingo de vergonha 💀", "titulo": "Olha a cara de pau da criatura"},
-        {"faixa": "O BRASILEIRO NÃO TEM LIMITES", "sub": "Olha a ideia que o cara teve 😂", "titulo": "O brasileiro precisa ser estudado"},
+        {"faixa": "QUANDO O AMIGO TENTA AJUDAR", "sub": "E só piora tudo no final 🤣", "titulo": "Com amigo desse nem precisa"},
+        {"faixa": "A AUDÁCIA DESSA PESSOA", "sub": "Não teve um pingo de vergonha 💀", "titulo": "Olha a cara de pau"},
+        {"faixa": "O BRASILEIRO NÃO TEM LIMITES", "sub": "Olha a ideia que o cara teve 😂", "titulo": "O brasileiro é diferenciado"},
         {"faixa": "QUANDO ACONTECE DO NADA", "sub": "Foi de zero a cem em segundos 🤣", "titulo": "Quase passei mal de rir"},
         {"faixa": "A REAÇÃO DELE FOI A MELHOR", "sub": "Não conseguiu disfarçar nada 😭", "titulo": "A cara dele entregou tudo"},
         {"faixa": "TENTOU FAZER O DIFÍCIL", "sub": "E o resultado foi esse aí 💀", "titulo": "Quem mandou inventar moda"},
         {"faixa": "QUANDO VOCÊ ACHA QUE TÁ CERTO", "sub": "E descobre da pior forma 😂", "titulo": "A certeza durou 2 segundos"},
-        {"faixa": "QUEM NUNCA PASSOU POR ISSO", "sub": "Vergonha no débito e no crédito 🤣", "titulo": "Se não gravasse ninguém acreditava"},
-        {"faixa": "O PLANO ERA PERFEITO", "sub": "Só esqueceram de combinar os detalhes 💀", "titulo": "Tudo ia bem até aqui"},
-        {"faixa": "PRESTE ATENÇÃO NO FINAL", "sub": "O final desse vídeo é o auge 😂", "titulo": "Duvido você não rir disso"},
-        {"faixa": "NÃO É POSSÍVEL UMA COISA DESSAS", "sub": "Olha o nível da resenha 🤣", "titulo": "Alguém bota juízo nessa turma"},
-        {"faixa": "QUANDO O KARMA É IMEDIATO", "sub": "A conta chegou na mesma hora 💀", "titulo": "O troco veio na mesma hora"},
+        {"faixa": "QUEM NUNCA PASSOU POR ISSO", "sub": "Vergonha no débito e no crédito 🤣", "titulo": "Se não gravasse ninguém cria"},
+        {"faixa": "O PLANO ERA PERFEITO", "sub": "Só esqueceram de combinar os detalhes 💀", "titulo": "Tudo ia bem até aí"},
+        {"faixa": "PRESTE ATENÇÃO NO FINAL", "sub": "O final desse vídeo é o auge 😂", "titulo": "Duvido você não rir"},
+        {"faixa": "NÃO É POSSÍVEL UMA COISA DESSAS", "sub": "Olha o nível da resenha 🤣", "titulo": "Bota juízo nessa turma"},
+        {"faixa": "QUANDO O KARMA É IMEDIATO", "sub": "A conta chegou na mesma hora 💀", "titulo": "O troco veio na hora"},
         {"faixa": "O MOMENTO EXATO DA TRAGÉDIA", "sub": "Dava pra ver que ia dar ruim 😂", "titulo": "Já começou errado demais"},
-        {"faixa": "ELE PENSOU QUE NINGUÉM VIU", "sub": "Mas a câmera pegou tudinho 🤣", "titulo": "Tentou disfarçar e piorou"}
+        {"faixa": "ELE PENSOU QUE NINGUÉM VIU", "sub": "Mas a câmera pegou tudinho 🤣", "titulo": "Tentou disfarçar e piorou"},
+        {"faixa": "COMO TANKA UMA COISA DESSAS", "sub": "Sem condições pra esse vídeo 😂", "titulo": "Perdi tudo nesse vídeo"},
+        {"faixa": "QUANDO A SITUAÇÃO SAI DO CONTROLE", "sub": "Não sobrou nada pra contar história 💀", "titulo": "Saiu do controle rápido"},
+        {"faixa": "O SER HUMANO NÃO TEM LIMITES", "sub": "Olha a habilidade da pessoa 🤣", "titulo": "Inacreditável essa cena"},
+        {"faixa": "ERA PRA DAR TUDO CERTO", "sub": "Mas o destino tinha outros planos 😂", "titulo": "Era pra dar certo"},
+        {"faixa": "NÃO AGUENTO ESSAS COISAS", "sub": "O desfecho foi inesperado demais 😭", "titulo": "Não aguento com isso"},
+        {"faixa": "QUEM TEVE ESSA IDEIA GENIAL", "sub": "Olha a mente do cidadão 💀", "titulo": "Mente brilhante demais"},
+        {"faixa": "A VERGONHA FOI TRANSMITIDA AO VIVO", "sub": "Dava tudo pra não ver isso 😂", "titulo": "Vergonha alheia total"},
+        {"faixa": "O FAMOSO TIRO PELA CULATRA", "sub": "Voltou na velocidade da luz 🤣", "titulo": "Tiro saiu pela culatra"},
+        {"faixa": "SOCORRO NÃO CONSIGO PARAR DE RIR", "sub": "Minha barriga tá doendo de rir 😭", "titulo": "Socorro com esse final"},
+        {"faixa": "QUANDO A PESSOA NÃO TEM NOÇÃO", "sub": "Fez como se fosse normal 💀", "titulo": "Fez na maior calma"},
+        {"faixa": "NÃO TINHA COMO DAR BOM", "sub": "A tragédia tava anunciada 😂", "titulo": "Não tinha como dar bom"},
+        {"faixa": "O AUGE DO ENTRETENIMENTO", "sub": "Melhor resenha de hoje 🤣", "titulo": "O auge do dia foi esse"},
+        {"faixa": "ELE NÃO ESPERAVA ESSA RESPOSTA", "sub": "Tomou de graça e nem viu 💀", "titulo": "Tomou de graça"},
+        {"faixa": "QUANDO VOCÊ TENTA SER DISCRETO", "sub": "E chama atenção de todo mundo 😂", "titulo": "Tentou ser discreto"},
+        {"faixa": "A AUDÁCIA NÃO TEM FIM", "sub": "Olha o que a criatura aprontou 🤣", "titulo": "A criatura não tem freio"}
     ]
+
+    titulo_escolhido = ""
+    texto_principal = ""
+    subtitulo = ""
 
     # 2. Definição da faixa central e do título diferenciado
     if assunto_real:
         assunto_fmt = assunto_real.rstrip(".!?,-_ ")
         assunto_fmt = re.sub(r"(e|de|do|da|com|em|por|para|pra|que|o|a|os|as|no|na)$", "", assunto_fmt, flags=re.IGNORECASE).strip()
-        if len(assunto_fmt) > 38:
-            assunto_fmt = assunto_fmt[:38].rsplit(" ", 1)[0]
+        if len(assunto_fmt) > 36:
+            assunto_fmt = assunto_fmt[:36].rsplit(" ", 1)[0]
 
         texto_principal = assunto_fmt.upper()
         subtitulos_opcoes = [
@@ -676,50 +720,63 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         ]
         subtitulo = random.choice(subtitulos_opcoes)
         
-        # Assunto curto para não estourar na tela do celular
-        if len(assunto_fmt) > 22:
-            assunto_fmt = assunto_fmt[:22].rsplit(" ", 1)[0]
+        # Encurta assunto para o título ser pequeno e nunca ser cortado no celular
+        assunto_curto = assunto_fmt
+        if len(assunto_curto) > 18:
+            assunto_curto = assunto_curto[:18].rsplit(" ", 1)[0]
 
         titulos_candidatos = [
-            f"Olha isso: {assunto_fmt} 😂",
-            f"Deu tudo errado: {assunto_fmt} 🤣",
-            f"Inacreditável: {assunto_fmt} 💀",
-            f"Não esperava isso: {assunto_fmt} 😂",
-            f"Olha o final: {assunto_fmt} 🤣"
+            f"Olha isso: {assunto_curto} 😂",
+            f"Deu ruim: {assunto_curto} 🤣",
+            f"Inacreditável: {assunto_curto} 💀",
+            f"Não esperava: {assunto_curto} 😂",
+            f"Olha o final: {assunto_curto} 🤣"
         ]
-        titulo_base = random.choice(titulos_candidatos)
-    else:
-        # Escolhe um ângulo que NÃO seja similar aos anteriores
-        random.shuffle(banco_angulos)
-        escolhido = banco_angulos[0]
-        for angulo in banco_angulos:
-            sim_max = max([similaridade_titulos(angulo["titulo"], prev) for prev in titulos_anteriores] or [0])
-            if sim_max < 0.40:
-                escolhido = angulo
-                break
         
-        texto_principal = escolhido["faixa"]
-        subtitulo = escolhido["sub"]
-        emojis_term = random.choice(["😂", "KKKK 🤣", "💀😂", "😭😂"])
-        titulo_base = f"{escolhido['titulo']} {emojis_term}"
+        for cand in titulos_candidatos:
+            if not titulo_eh_repetido(cand, anteriores_norm):
+                titulo_escolhido = cand
+                break
 
-    # Garante que o título seja rigorosamente único contra TODO o histórico
-    titulo_base_limpo = titulo_base
-    titulos_anteriores_lower = [str(p).lower() for p in titulos_anteriores if p]
-    
-    tentativa = 0
-    while any(similaridade_titulos(titulo_base_limpo, prev) > 0.35 or titulo_base_limpo.lower() in prev for prev in titulos_anteriores_lower) and tentativa < len(banco_angulos):
-        alt = banco_angulos[(indice + tentativa) % len(banco_angulos)]
-        emojis_term = random.choice(["😂", "KKKK 🤣", "💀😂", "😭😂"])
-        titulo_base_limpo = f"{alt['titulo']} {emojis_term}"
-        texto_principal = alt["faixa"]
-        subtitulo = alt["sub"]
-        tentativa += 1
+    # Se não houver assunto específico ou se os candidatos repetirem, usa o banco de ângulos
+    if not titulo_escolhido:
+        random.shuffle(banco_angulos)
+        for angulo in banco_angulos:
+            emoji = random.choice(["😂", "🤣", "💀", "😭"])
+            cand = f"{angulo['titulo']} {emoji}"
+            if not titulo_eh_repetido(cand, anteriores_norm):
+                titulo_escolhido = cand
+                if not texto_principal:
+                    texto_principal = angulo["faixa"]
+                    subtitulo = angulo["sub"]
+                break
 
-        # Título curto, direto e visível em qualquer celular (máx 45-50 caracteres totais)
-    if len(titulo_base_limpo) > 40:
-        titulo_base_limpo = titulo_base_limpo[:38].rsplit(" ", 1)[0]
-    titulo = f"{titulo_base_limpo} #shorts" 
+    # Se ainda assim colidir com uploads antigos, gera combinação inédita garantida
+    if not titulo_escolhido or titulo_eh_repetido(titulo_escolhido, anteriores_norm):
+        modificadores = ["novo", "veja", "socorro", "olha isso", "inesperado", "rir alto"]
+        for mod in modificadores:
+            ang = random.choice(banco_angulos)
+            emoji = random.choice(["😂", "🤣", "💀"])
+            cand = f"{ang['titulo']} ({mod}) {emoji}"
+            if not titulo_eh_repetido(cand, anteriores_norm):
+                titulo_escolhido = cand
+                if not texto_principal:
+                    texto_principal = ang["faixa"]
+                    subtitulo = ang["sub"]
+                break
+
+    # Fallback final à prova de qualquer colisão
+    if not titulo_escolhido:
+        titulo_escolhido = f"Rindo demais #{indice} 😂"
+        if not texto_principal:
+            texto_principal = "PERDI TUDO NESSE VÍDEO"
+            subtitulo = "Espere até ver o desfecho 😂"
+
+    # Garantia de título pequeno e visível (máx 34 caracteres na base antes de #shorts)
+    if len(titulo_escolhido) > 34:
+        titulo_escolhido = titulo_escolhido[:34].rsplit(" ", 1)[0]
+
+    titulo = f"{titulo_escolhido} #shorts"
 
     hashtags_bloco = (
         "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "
@@ -728,7 +785,7 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     )
 
     descricao = (
-        f"{titulo_base_limpo}\n\n"
+        f"{titulo_escolhido}\n\n"
         f"😂 Resumo da cena: {texto_principal}!\n"
         f"👀 Fique até o final para ver o desfecho hilário.\n\n"
         f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada diária!\n"
@@ -927,6 +984,19 @@ def main():
             print(f"Erro ao baixar candidato {pid}: {e}. Tentando próximo vídeo...")
             continue
 
+        # 2.1. Trava Rígida de Duração para Shorts (máximo 58 segundos)
+        # Evita vídeos longos que viram vídeo normal e sofrem bloqueio de direitos autorais no mundo todo
+        duracao_cand = obter_duracao_video(cand_raw)
+        print(f"Duração do candidato {pid}: {duracao_cand:.1f}s")
+        if duracao_cand > 58.0 or duracao_cand < 6.0:
+            print(f"DESCARTE AUTOMÁTICO: Duração inválida para Shorts ({duracao_cand:.1f}s). Limite: 6s a 58s.")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                os.remove(cand_raw)
+            continue
+
         # 3. Filtro Visual e OCR de Crianças no Conteúdo do Vídeo
         print("Executando varredura visual e OCR contra presença de crianças no vídeo...")
         tem_crianca_vis, motivo_vis = curadoria_ia.detectar_crianca_no_video(cand_raw)
@@ -986,7 +1056,10 @@ def main():
     print(f"\n>> Vídeo APROVADO para publicação: ID {pid}")
 
     # 3. Metadados e Legenda Engraçada de acordo com o vídeo
-    titulos_ant = [u.get("titulo") for u in historico.get("uploads_youtube", [])]
+    titulos_ant = [u.get("titulo") for u in historico.get("uploads_youtube", []) if u.get("titulo")]
+    for pub in historico.get("publicados", []):
+        if isinstance(pub, dict) and pub.get("titulo"):
+            titulos_ant.append(pub.get("titulo"))
     titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1, raw_path=raw_path, titulos_anteriores=titulos_ant)
     print(f"Título: {titulo}")
     print(f"Texto Faixa Principal: {texto_principal}")

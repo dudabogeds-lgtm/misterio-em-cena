@@ -387,6 +387,83 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     return out_path
 
 
+
+def detectar_crop_sem_bordas(video_path):
+    """
+    Detecta automaticamente se o meme baixado veio com moldura branca (ou preta) em volta,
+    comum em reposts com titulos no topo e laterais em branco.
+    Retorna a string de crop para eliminar as bordas e preencher a tela com a cena real da piada.
+    """
+    try:
+        from PIL import Image
+        import numpy as np
+
+        cmd_probe = [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,duration", "-of", "csv=p=0", video_path
+        ]
+        out = subprocess.check_output(cmd_probe).decode().strip().split(",")
+        w_in, h_in = int(out[0]), int(out[1])
+        dur = float(out[2]) if len(out) > 2 and out[2] else 10.0
+
+        sample_times = [dur * frac for frac in [0.15, 0.35, 0.55, 0.75, 0.90]]
+        frames = []
+        for i, t in enumerate(sample_times):
+            fpath = f"/tmp/crop_detect_{i}.jpg"
+            subprocess.run(["ffmpeg", "-y", "-ss", str(t), "-i", video_path, "-vframes", "1", fpath],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if os.path.exists(fpath):
+                try:
+                    im = Image.open(fpath)
+                    frames.append(np.array(im))
+                except Exception:
+                    pass
+
+        if len(frames) < 2:
+            return None
+
+        stack = np.stack(frames, axis=0)
+        H, W = stack.shape[1], stack.shape[2]
+
+        # Bordas brancas estaticas (R, G, B > 215)
+        is_white = (stack > 215).all(axis=-1)
+        # Bordas pretas estaticas (R, G, B < 25)
+        is_black = (stack < 25).all(axis=-1)
+
+        row_is_white = (is_white.mean(axis=2) > 0.80).all(axis=0)
+        row_is_black = (is_black.mean(axis=2) > 0.80).all(axis=0)
+        col_is_white = (is_white.mean(axis=1) > 0.80).all(axis=0)
+        col_is_black = (is_black.mean(axis=1) > 0.80).all(axis=0)
+
+        row_border = row_is_white | row_is_black
+        col_border = col_is_white | col_is_black
+
+        content_rows = np.where(~row_border)[0]
+        content_cols = np.where(~col_border)[0]
+
+        if len(content_rows) == 0 or len(content_cols) == 0:
+            return None
+
+        y_min, y_max = int(content_rows[0]), int(content_rows[-1])
+        x_min, x_max = int(content_cols[0]), int(content_cols[-1])
+
+        # Se houver moldura relevante (pelo menos 3% removido de algum dos lados)
+        if (x_min > W * 0.03 or (W - 1 - x_max) > W * 0.03 or 
+            y_min > H * 0.03 or (H - 1 - y_max) > H * 0.03):
+            crop_w = x_max - x_min + 1
+            crop_h = y_max - y_min + 1
+            crop_w = (crop_w // 2) * 2
+            crop_h = (crop_h // 2) * 2
+            x_min = (x_min // 2) * 2
+            y_min = (y_min // 2) * 2
+            print(f">> Moldura detectada no video (x={x_min}..{x_max}, y={y_min}..{y_max}). Cortando moldura para ampliar a cena.")
+            return f"crop={crop_w}:{crop_h}:{x_min}:{y_min}"
+        return None
+    except Exception as e:
+        print(f"Aviso na deteccao de molduras: {e}")
+        return None
+
+
 def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
     """
     Edição 100% profissional para YouTube Shorts:
@@ -399,9 +476,16 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     duracao_total = obter_duracao_video(input_path)
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
-    split_y = detectar_linha_divisoria(input_path)
     cmd_probe = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", input_path]
     w_in, h_in = map(int, subprocess.check_output(cmd_probe).decode().strip().split(","))
+
+    crop_filter = detectar_crop_sem_bordas(input_path)
+    if crop_filter:
+        input_bot_v = f"[1:v]{crop_filter}[v_clean];[v_clean]"
+        input_hook_v = f"[1:v]{crop_filter}[v_clean_h];[v_clean_h]"
+    else:
+        input_bot_v = "[1:v]"
+        input_hook_v = "[1:v]"
 
     print("Reenquadrando vídeo da piada para preencher a parte inferior sem cortar nada da cena...")
 
@@ -425,7 +509,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     # 3. Renderização do Segmento Principal (Áudio da Piada + ÁUDIO DA REAÇÃO ALTO NO FINAL)
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        "[1:v]split[v_fg][v_bg];[v_bg]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot];[v_fg]scale=720:610:force_original_aspect_ratio=decrease[fg_bot];[bg_bot][fg_bot]overlay=(W-w)/2:(H-h)/2[bot];"
+        f"{input_bot_v}split[v_fg][v_bg];[v_bg]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot];[v_fg]scale=720:610:force_original_aspect_ratio=decrease[fg_bot];[bg_bot][fg_bot]overlay=(W-w)/2:(H-h)/2[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
@@ -468,7 +552,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             
             filter_complex_hook = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                "[1:v]split[v_fg_h][v_bg_h];[v_bg_h]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot_h];[v_fg_h]scale=720:610:force_original_aspect_ratio=decrease[fg_bot_h];[bg_bot_h][fg_bot_h]overlay=(W-w)/2:(H-h)/2[bot];"
+                f"{input_hook_v}split[v_fg_h][v_bg_h];[v_bg_h]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot_h];[v_fg_h]scale=720:610:force_original_aspect_ratio=decrease[fg_bot_h];[bg_bot_h][fg_bot_h]overlay=(W-w)/2:(H-h)/2[bot];"
                 f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"
                 f"[b1][bot]overlay=0:670[b2];"

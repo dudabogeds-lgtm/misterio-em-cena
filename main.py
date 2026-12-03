@@ -430,8 +430,8 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v];"
-        f"[0:a]acompressor=threshold=-16dB:ratio=3:attack=10:release=100,volume=4.5,alimiter=limit=0.99[areac];"
-        f"[1:a]volume=0.8[aprank];"
+        f"[0:a]acompressor=threshold=-16dB:ratio=3:attack=10:release=100,volume=6.0,alimiter=limit=0.99[areac];"
+        f"[1:a]volume=0.7[aprank];"
         f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
     )
 
@@ -699,18 +699,18 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         emojis_term = random.choice(["😂", "KKKK 🤣", "💀😂", "😭😂"])
         titulo_base = f"{escolhido['titulo']} {emojis_term}"
 
-    # Garante que o título seja rigorosamente único
+    # Garante que o título seja rigorosamente único contra TODO o histórico
     titulo_base_limpo = titulo_base
-    for prev in titulos_anteriores:
-        if prev and (similaridade_titulos(titulo_base_limpo, prev) > 0.50 or titulo_base_limpo.lower() in prev.lower()):
-            variacoes = [
-                f"{titulo_base_limpo} (PARTE {indice})",
-                f"{titulo_base_limpo} - RIR ATÉ O FIM",
-                f"NOVO: {titulo_base_limpo}",
-                f"{titulo_base_limpo} #VIRAL{indice}"
-            ]
-            titulo_base_limpo = random.choice(variacoes)
-            break
+    titulos_anteriores_lower = [str(p).lower() for p in titulos_anteriores if p]
+    
+    tentativa = 0
+    while any(similaridade_titulos(titulo_base_limpo, prev) > 0.35 or titulo_base_limpo.lower() in prev for prev in titulos_anteriores_lower) and tentativa < len(banco_angulos):
+        alt = banco_angulos[(indice + tentativa) % len(banco_angulos)]
+        emojis_term = random.choice(["😂", "KKKK 🤣", "💀😂", "😭😂"])
+        titulo_base_limpo = f"{alt['titulo']} {emojis_term}"
+        texto_principal = alt["faixa"]
+        subtitulo = alt["sub"]
+        tentativa += 1
 
     titulo = f"{titulo_base_limpo} #shorts #viral #humor #memes"
     if len(titulo) > 95:

@@ -46,7 +46,9 @@
     "5254724926309890000",
     "5208563028672507000",
     "5232769876392053000",
-    "5239525275974932000"
+    "5239525275974932000",
+    "5227421898056582000",
+    "5215599951608862000"
   ],
   "uploads_youtube": [
     {
@@ -264,6 +266,12 @@
       "youtube_id": "OusuLY9mQGk",
       "url": "https://youtube.com/shorts/OusuLY9mQGk",
       "titulo": "Eu quase passei mal de rir: videos inuteis para sua vida triste 💀 #shorts #viral #humor #memes"
+    },
+    {
+      "photo_id": "5215599951608862000",
+      "youtube_id": "Ocv2-paDsoQ",
+      "url": "https://youtube.com/shorts/Ocv2-paDsoQ",
+      "titulo": "A NASA com certeza precisa estudar o brasileiro 💀😂 #shorts #viral #humor #memes"
     }
   ],
   "descartados_crianca": [
@@ -271,6 +279,11 @@
       "photo_id": "5212503731580938000",
       "motivo": "Rosto de criança detectado (Idade estimada: 2 anos)",
       "timestamp": "2026-12-02T23:53:06.010263"
+    },
+    {
+      "photo_id": "5227421898056582000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 9 anos)",
+      "timestamp": "2026-12-03T00:23:41.574148"
     }
   ]
 }

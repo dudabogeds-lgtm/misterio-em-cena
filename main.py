@@ -642,21 +642,21 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
 
     # Repertório amplo e autoral de ângulos para quando não houver texto explícito
     banco_angulos = [
-        {"faixa": "ACHOU QUE IA DAR CERTO", "sub": "Espere até ver o desfecho 😂", "titulo": "Ele não tava esperando por esse final kkkk"},
-        {"faixa": "QUANDO O AMIGO TENTA AJUDAR", "sub": "E só piora tudo no final 🤣", "titulo": "Com um amigo desse você nem precisa de inimigo"},
-        {"faixa": "A AUDÁCIA DESSA PESSOA", "sub": "Não teve um pingo de vergonha 💀", "titulo": "Olha a cara de pau dessa criatura kkkk"},
-        {"faixa": "O BRASILEIRO NÃO TEM LIMITES", "sub": "Olha a ideia que o cara teve 😂", "titulo": "A NASA com certeza precisa estudar o brasileiro"},
-        {"faixa": "QUANDO ACONTECE DO NADA", "sub": "Foi de zero a cem em segundos 🤣", "titulo": "Eu quase passei mal de rir com esse susto"},
-        {"faixa": "A REAÇÃO DELE FOI A MELHOR", "sub": "Não conseguiu disfarçar nada 😭", "titulo": "A expressão no rosto dele entregou tudo kkkk"},
-        {"faixa": "TENTOU FAZER O DIFÍCIL", "sub": "E o resultado foi esse aí 💀", "titulo": "Quem mandou inventar moda na hora errada"},
-        {"faixa": "QUANDO VOCÊ ACHA QUE TÁ CERTO", "sub": "E descobre da pior forma 😂", "titulo": "A certeza durou apenas dois segundos"},
-        {"faixa": "QUEM NUNCA PASSOU POR ISSO", "sub": "Vergonha no débito e no crédito 🤣", "titulo": "Se eu não visse gravado eu não acreditava"},
-        {"faixa": "O PLANO ERA PERFEITO", "sub": "Só esqueceram de combinar os detalhes 💀", "titulo": "Tudo ia bem até esse momento exato"},
-        {"faixa": "PRESTE ATENÇÃO NO FINAL", "sub": "O final desse vídeo é o auge 😂", "titulo": "Eu duvido você assistir sem dar risada"},
-        {"faixa": "NÃO É POSSÍVEL UMA COISA DESSAS", "sub": "Olha o nível da resenha 🤣", "titulo": "Alguém precisa colocar juízo nessa turma"},
-        {"faixa": "QUANDO O KARMA É IMEDIATO", "sub": "A conta chegou na mesma hora 💀", "titulo": "O troco veio mais rápido do que o esperado"},
-        {"faixa": "O MOMENTO EXATO DA TRAGÉDIA", "sub": "Dava pra ver que ia dar ruim 😂", "titulo": "Já começou errado desde o primeiro segundo"},
-        {"faixa": "ELE PENSOU QUE NINGUÉM VIU", "sub": "Mas a câmera pegou tudinho 🤣", "titulo": "A tentativa de disfarçar foi a melhor parte"}
+        {"faixa": "ACHOU QUE IA DAR CERTO", "sub": "Espere até ver o desfecho 😂", "titulo": "Não esperava por isso"},
+        {"faixa": "QUANDO O AMIGO TENTA AJUDAR", "sub": "E só piora tudo no final 🤣", "titulo": "Com amigo desse nem precisa inimigo"},
+        {"faixa": "A AUDÁCIA DESSA PESSOA", "sub": "Não teve um pingo de vergonha 💀", "titulo": "Olha a cara de pau da criatura"},
+        {"faixa": "O BRASILEIRO NÃO TEM LIMITES", "sub": "Olha a ideia que o cara teve 😂", "titulo": "O brasileiro precisa ser estudado"},
+        {"faixa": "QUANDO ACONTECE DO NADA", "sub": "Foi de zero a cem em segundos 🤣", "titulo": "Quase passei mal de rir"},
+        {"faixa": "A REAÇÃO DELE FOI A MELHOR", "sub": "Não conseguiu disfarçar nada 😭", "titulo": "A cara dele entregou tudo"},
+        {"faixa": "TENTOU FAZER O DIFÍCIL", "sub": "E o resultado foi esse aí 💀", "titulo": "Quem mandou inventar moda"},
+        {"faixa": "QUANDO VOCÊ ACHA QUE TÁ CERTO", "sub": "E descobre da pior forma 😂", "titulo": "A certeza durou 2 segundos"},
+        {"faixa": "QUEM NUNCA PASSOU POR ISSO", "sub": "Vergonha no débito e no crédito 🤣", "titulo": "Se não gravasse ninguém acreditava"},
+        {"faixa": "O PLANO ERA PERFEITO", "sub": "Só esqueceram de combinar os detalhes 💀", "titulo": "Tudo ia bem até aqui"},
+        {"faixa": "PRESTE ATENÇÃO NO FINAL", "sub": "O final desse vídeo é o auge 😂", "titulo": "Duvido você não rir disso"},
+        {"faixa": "NÃO É POSSÍVEL UMA COISA DESSAS", "sub": "Olha o nível da resenha 🤣", "titulo": "Alguém bota juízo nessa turma"},
+        {"faixa": "QUANDO O KARMA É IMEDIATO", "sub": "A conta chegou na mesma hora 💀", "titulo": "O troco veio na mesma hora"},
+        {"faixa": "O MOMENTO EXATO DA TRAGÉDIA", "sub": "Dava pra ver que ia dar ruim 😂", "titulo": "Já começou errado demais"},
+        {"faixa": "ELE PENSOU QUE NINGUÉM VIU", "sub": "Mas a câmera pegou tudinho 🤣", "titulo": "Tentou disfarçar e piorou"}
     ]
 
     # 2. Definição da faixa central e do título diferenciado
@@ -676,12 +676,16 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         ]
         subtitulo = random.choice(subtitulos_opcoes)
         
+        # Assunto curto para não estourar na tela do celular
+        if len(assunto_fmt) > 22:
+            assunto_fmt = assunto_fmt[:22].rsplit(" ", 1)[0]
+
         titulos_candidatos = [
-            f"Ele não esperava por esse final: {assunto_fmt} kkkk",
-            f"Olha o que aconteceu: {assunto_fmt} 😂",
-            f"Quem mandou inventar moda: {assunto_fmt} 🤣",
-            f"Eu quase passei mal de rir: {assunto_fmt} 💀",
-            f"Quando a pessoa não tem limites: {assunto_fmt} 😂"
+            f"Olha isso: {assunto_fmt} 😂",
+            f"Deu tudo errado: {assunto_fmt} 🤣",
+            f"Inacreditável: {assunto_fmt} 💀",
+            f"Não esperava isso: {assunto_fmt} 😂",
+            f"Olha o final: {assunto_fmt} 🤣"
         ]
         titulo_base = random.choice(titulos_candidatos)
     else:
@@ -712,9 +716,10 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         subtitulo = alt["sub"]
         tentativa += 1
 
-    titulo = f"{titulo_base_limpo} #shorts #viral #humor #memes"
-    if len(titulo) > 95:
-        titulo = f"{titulo_base_limpo[:55]} #shorts #viral #humor"
+        # Título curto, direto e visível em qualquer celular (máx 45-50 caracteres totais)
+    if len(titulo_base_limpo) > 40:
+        titulo_base_limpo = titulo_base_limpo[:38].rsplit(" ", 1)[0]
+    titulo = f"{titulo_base_limpo} #shorts" 
 
     hashtags_bloco = (
         "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "

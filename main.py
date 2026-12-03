@@ -430,8 +430,8 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v];"
-        f"[0:a]volume=2.2,alimiter=limit=0.98[areac];"
-        f"[1:a]volume=1.0[aprank];"
+        f"[0:a]volume=3.2,alimiter=limit=0.99[areac];"
+        f"[1:a]volume=0.9[aprank];"
         f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
     )
 

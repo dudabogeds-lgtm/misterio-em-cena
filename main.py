@@ -219,8 +219,7 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
         "[0:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v0];"
         "[1:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v1];"
         "[v0][v1]concat=n=2:v=1:a=0[v];"
-        "[1:a]volume=3.0,dynaudnorm[a1];"
-        "[2:a][a1]concat=n=2:v=0:a=1[a]",
+        "[2:a][1:a]concat=n=2:v=0:a=1[a]",
         "-map", "[v]",
         "-map", "[a]",
         "-c:v", "libx264",
@@ -442,8 +441,8 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v];"
-        f"[1:a]volume=0.95[aprank];[0:a]volume=2.6[areac];"
-        f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:weights=1.0 2.2[a]"
+        f"[1:a]volume=1.0[aprank];[0:a]volume=1.0[areac];"
+        f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
     )
 
     cmd_main = [

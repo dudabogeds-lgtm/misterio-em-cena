@@ -827,11 +827,26 @@ def main():
     else:
         perfis = KWAI_PERFIS_POOL
 
-    def calcular_score_viral(v):
+    def calcular_velocidade_viral(v):
+        import time
         likes = int(v.get("like_count") or 0)
         comments = int(v.get("comment_count") or 0)
         views = int(v.get("view_count") or 0)
-        return likes * 2 + comments * 5 + int(views / 50)
+        ts = int(v.get("timestamp") or 0) / 1000.0
+        now = time.time()
+        age_hours = max(0.5, (now - ts) / 3600.0) if ts > 0 else 48.0
+        
+        # Pontuação de engajamento total
+        engajamento = (likes * 2) + (comments * 5) + int(views / 40)
+        
+        # Se for recente (menos de 72h), dá bônus violento de velocidade viral
+        if age_hours <= 72.0:
+            velocidade = engajamento / age_hours
+            bonus_recente = 1000.0 if age_hours <= 24.0 else 500.0
+            return velocidade + bonus_recente
+        else:
+            # Vídeo antigo: penaliza a velocidade para priorizar o que acabou de sair
+            return engajamento / max(72.0, age_hours)
 
     candidatos = []
     for perfil in perfis:
@@ -850,10 +865,11 @@ def main():
             print(f"Encontrados {len(novos_do_perfil)} vídeos inéditos no perfil @{perfil}!")
             candidatos.extend(novos_do_perfil)
 
-    candidatos.sort(key=calcular_score_viral, reverse=True)
+    candidatos.sort(key=calcular_velocidade_viral, reverse=True)
     if candidatos:
         top_cand = candidatos[0]
-        print(f">> Top 1 mais viral selecionado: Perfil @{top_cand.get('_perfil_origem')}, Likes: {top_cand.get('like_count')}, Views: {top_cand.get('view_count')}, Score: {calcular_score_viral(top_cand)}")
+        score_v = calcular_velocidade_viral(top_cand)
+        print(f">> Top 1 explosão recente selecionado: Perfil @{top_cand.get('_perfil_origem')}, Likes: {top_cand.get('like_count')}, Views: {top_cand.get('view_count')}, Velocidade: {score_v:.1f} pts")
 
     if not candidatos:
         print("Nenhum vídeo novo/inédito encontrado nos perfis monitorados no momento.")

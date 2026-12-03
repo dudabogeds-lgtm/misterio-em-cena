@@ -191,15 +191,15 @@ def gerar_narracao_abertura(subtitulo="", caption="", output_path="/tmp/narracao
 
 def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/topo_reacao.mp4"):
     """
-    Cria a faixa superior do Shorts:
-    - O rapaz fica totalmente parado/estático no início, olhando reto pra frente focado.
-    - No clímax final (últimos segundos da piada), ele solta o famoso 'Ôôôô...' e cai na risada junto aos jurados.
+    Cria a faixa superior do Shorts COM VÍDEO E ÁUDIO TOTALMENTE SINCRONIZADOS:
+    - O rapaz fica totalmente parado no início, atento e focado, com áudio em silêncio.
+    - No clímax final (últimos segundos da piada), ele solta o famoso 'Ôôôô...' e cai na risada com VOLUME ALTO e nítido.
     """
     if duracao_total > 10.0:
-        t_laugh_duration = min(4.5, max(3.0, duracao_total * 0.22))
+        t_laugh_duration = min(4.6, max(3.2, duracao_total * 0.25))
         t_still_duration = duracao_total - t_laugh_duration
     else:
-        t_still_duration = max(1.0, duracao_total * 0.70)
+        t_still_duration = max(1.0, duracao_total * 0.65)
         t_laugh_duration = duracao_total - t_still_duration
 
     # Frame parado com o rapaz prestando atenção olhando reto pra frente (segundo 00:00:00.0)
@@ -209,17 +209,26 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
     )
 
-    # Trecho da risada solta e 'Ôôôô...' a partir de 00:00:00.4
+    # Gera topo com video requadrado E audio perfeitamente alinhado (silencio no inicio + risada alta no final)
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-t", str(t_still_duration), "-i", still_img,
         "-ss", "00:00:00.4", "-t", str(t_laugh_duration), "-i", reacao_path,
-        "-filter_complex", "[0:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v0];[1:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v1];[v0][v1]concat=n=2:v=1:a=0[v]",
+        "-f", "lavfi", "-t", str(t_still_duration), "-i", "anullsrc=r=44100:cl=stereo",
+        "-filter_complex",
+        "[0:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v0];"
+        "[1:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v1];"
+        "[v0][v1]concat=n=2:v=1:a=0[v];"
+        "[1:a]volume=3.0,dynaudnorm[a1];"
+        "[2:a][a1]concat=n=2:v=0:a=1[a]",
         "-map", "[v]",
+        "-map", "[a]",
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "22",
         "-pix_fmt", "yuv420p",
+        "-c:a", "aac",
+        "-b:a", "192k",
         out_path
     ]
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
@@ -259,11 +268,15 @@ def detectar_linha_divisoria(video_path):
         best_val = float(diffs[best_idx])
         split_y = min_y + best_idx
 
-        print(f"Linha divisoria detectada em y={split_y} (forca={best_val:.2f}) de altura {h}")
-        return split_y if best_val > 7 else int(h * 0.5)
+        if best_val > 14.0:
+            print(f"Linha divisoria nitida detectada em y={split_y} (forca={best_val:.2f}) de altura {h}")
+            return split_y
+        else:
+            print(f"Nenhuma divisao de meme detectada (forca={best_val:.2f} <= 14.0). Usando cena inteira.")
+            return None
     except Exception as e:
-        print(f"Aviso na deteccao de divisao: {e}. Usando centro padrao.")
-        return 512
+        print(f"Aviso na deteccao de divisao: {e}. Mantendo video inteiro.")
+        return None
 
 
 def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_overlay.png", width=720, height=110):
@@ -388,17 +401,20 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
     split_y = detectar_linha_divisoria(input_path)
-    split_y = split_y - (split_y % 2)
-    
     cmd_probe = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", input_path]
     w_in, h_in = map(int, subprocess.check_output(cmd_probe).decode().strip().split(","))
 
-    if split_y < int(h_in * 0.5):
-        print(f"Meme detectado no topo (0..{split_y}). Requadrando pegadinha na base ({split_y}..{h_in})...")
-        crop_prank = f"crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y}"
+    if split_y is not None:
+        split_y = split_y - (split_y % 2)
+        if split_y < int(h_in * 0.5):
+            print(f"Meme detectado no topo (0..{split_y}). Requadrando pegadinha na base ({split_y}..{h_in})...")
+            crop_prank = f"crop=in_w:trunc((in_h-{split_y})/2)*2:0:{split_y},"
+        else:
+            print(f"Meme detectado na base ({split_y}..{h_in}). Requadrando pegadinha no topo (0..{split_y})...")
+            crop_prank = f"crop=in_w:trunc({split_y}/2)*2:0:0,"
     else:
-        print(f"Meme detectado na base ({split_y}..{h_in}). Requadrando pegadinha no topo (0..{split_y})...")
-        crop_prank = f"crop=in_w:trunc({split_y}/2)*2:0:0" 
+        print("Cena única (sem meme dividido). Preenchendo tela inteira da parte de baixo...")
+        crop_prank = ""
 
     # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
@@ -410,19 +426,24 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         preparar_faixa_topo_reacao(duracao_total, reacao_path, topo_path)
     else:
         subprocess.run([
-            "ffmpeg", "-y", "-f", "lavfi", "-i", f"color=c=black:s=720x570:d={duracao_total}:r=30",
-            "-c:v", "libx264", topo_path
+            "ffmpeg", "-y",
+            "-f", "lavfi", "-i", f"color=c=black:s=720x570:d={duracao_total}:r=30",
+            "-f", "lavfi", "-i", f"anullsrc=r=44100:cl=stereo",
+            "-t", str(duracao_total),
+            "-c:v", "libx264", "-c:a", "aac", topo_path
         ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 3. Renderização do Segmento Principal (100% Áudio Original da Piada Limpo + Vídeo Requadrado)
+    # 3. Renderização do Segmento Principal (Áudio da Piada + ÁUDIO DA REAÇÃO ALTO NO FINAL)
     filter_complex_main = (
         f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"[1:v]{crop_prank},"
+        f"[1:v]{crop_prank}"
         f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
         f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
-        f"[b2][2:v]overlay=0:570[v]"
+        f"[b2][2:v]overlay=0:570[v];"
+        f"[1:a]volume=0.95[aprank];[0:a]volume=2.6[areac];"
+        f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:weights=1.0 2.2[a]"
     )
 
     cmd_main = [
@@ -432,7 +453,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         "-i", banner_path,
         "-filter_complex", filter_complex_main,
         "-map", "[v]",
-        "-map", "1:a?",
+        "-map", "[a]",
         "-c:v", "libx264",
         "-preset", "fast",
         "-crf", "20",
@@ -458,7 +479,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             
             filter_complex_hook = (
                 f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                f"[1:v]{crop_prank},"
+                f"[1:v]{crop_prank}"
                 f"scale=720:610:force_original_aspect_ratio=increase,crop=720:610:(in_w-720)/2:(in_h-610)/2[bot];"
                 f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
                 f"[bg][top]overlay=0:0[b1];"

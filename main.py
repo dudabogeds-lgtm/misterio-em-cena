@@ -196,10 +196,10 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     - No clímax final (últimos segundos da piada), ele solta o famoso 'Ôôôô...' e cai na risada com VOLUME ALTO e nítido.
     """
     if duracao_total > 10.0:
-        t_laugh_duration = min(4.6, max(3.2, duracao_total * 0.25))
+        t_laugh_duration = min(5.4, max(3.8, duracao_total * 0.28))
         t_still_duration = duracao_total - t_laugh_duration
     else:
-        t_still_duration = max(1.0, duracao_total * 0.65)
+        t_still_duration = max(1.0, duracao_total * 0.60)
         t_laugh_duration = duracao_total - t_still_duration
 
     # Frame parado com o rapaz prestando atenção olhando reto pra frente (segundo 00:00:00.0)
@@ -213,7 +213,7 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-t", str(t_still_duration), "-i", still_img,
-        "-ss", "00:00:00.4", "-t", str(t_laugh_duration), "-i", reacao_path,
+        "-ss", "00:00:00.7", "-t", str(t_laugh_duration), "-i", reacao_path,
         "-f", "lavfi", "-t", str(t_still_duration), "-i", "anullsrc=r=44100:cl=stereo",
         "-filter_complex",
         "[0:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v0];"
@@ -430,8 +430,8 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         f"[bg][top]overlay=0:0[b1];"
         f"[b1][bot]overlay=0:670[b2];"
         f"[b2][2:v]overlay=0:570[v];"
-        f"[0:a]volume=3.2,alimiter=limit=0.99[areac];"
-        f"[1:a]volume=0.9[aprank];"
+        f"[0:a]acompressor=threshold=-16dB:ratio=3:attack=10:release=100,volume=4.5,alimiter=limit=0.99[areac];"
+        f"[1:a]volume=0.8[aprank];"
         f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
     )
 

@@ -19,7 +19,7 @@ import curadoria_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
-KWAI_PERFIS_POOL = ["somemes08", "memesdobrasil", "engracadosbrasil", "humorbrasil"]
+KWAI_PERFIS_POOL = ["somemes08", "memesdobrasil", "engracadosbrasil"]
 
 # ==========================================
 # GESTÃO DE HISTÓRICO
@@ -1036,13 +1036,18 @@ def main():
         # 0. Filtro Rígido: Apenas HUMOR / MEMES (Rejeita Novelas, Romance, Doramas e Dramas)
         cap_cand = (vid.get("caption") or "") + " " + (vid.get("coverCaption") or "")
         cap_cand_lower = cap_cand.lower()
-        termos_novela_bloqueados = [
+        termos_bloqueados = [
             "novela", "romance", "dorama", "casal", "beijo", "traicao", "traição",
             "drama", "emocionante", "triste", "mininovela", "capitulo", "episodio",
-            "capítulo", "episódio", "namorado", "namorada", "filmes", "series", "séries", "cenasdefilme"
+            "capítulo", "episódio", "namorado", "namorada", "filmes", "series", "séries", "cenasdefilme",
+            "musica", "música", "clipe", "clip", "cantor", "cantora", "sertanejo", "funk", "pagode",
+            "forro", "forró", "letra", "status", "tipografia", "louvor", "gospel", "trap", "rap",
+            "cover", "show", "violao", "violão", "acustico", "acústico", "hit", "audio oficial",
+            "áudio oficial", "saudade", "eutocomsaudade", "motivação", "motivacional", "treino",
+            "academia", "lutesempre", "vivaavida", "animenaruto", "poesia"
         ]
-        if any(tn in cap_cand_lower for tn in termos_novela_bloqueados):
-            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado por conter tema de novela/romance/drama ({cap_cand[:50]}).")
+        if any(tn in cap_cand_lower for tn in termos_bloqueados):
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado por conter tema bloqueado (música/drama/status/novela): {cap_cand[:50]}.")
             if pid not in historico["postados_kwai"]:
                 historico["postados_kwai"].append(pid)
             continue

@@ -19,7 +19,7 @@ import curadoria_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
-KWAI_PERFIS_POOL = ["somemes08", "memesdobrasil"]
+KWAI_PERFIS_POOL = ["somemes08", "memesdobrasil", "engracadosbrasil", "humorbrasil"]
 
 # ==========================================
 # GESTÃO DE HISTÓRICO
@@ -827,6 +827,12 @@ def main():
     else:
         perfis = KWAI_PERFIS_POOL
 
+    def calcular_score_viral(v):
+        likes = int(v.get("like_count") or 0)
+        comments = int(v.get("comment_count") or 0)
+        views = int(v.get("view_count") or 0)
+        return likes * 2 + comments * 5 + int(views / 50)
+
     candidatos = []
     for perfil in perfis:
         vids = extrair_videos_kwai(perfil)
@@ -834,17 +840,20 @@ def main():
             continue
         vids_desfixados = [v for v in vids if not v.get("profile_user_top")]
         lista = vids_desfixados if vids_desfixados else vids
-        lista.sort(key=lambda x: int(x.get("timestamp") or 0), reverse=True)
         novos_do_perfil = []
         for v in lista:
             pid = str(v.get("photo_id"))
             if args.force or (pid not in historico["postados_kwai"]):
+                v["_perfil_origem"] = perfil
                 novos_do_perfil.append(v)
         if novos_do_perfil:
             print(f"Encontrados {len(novos_do_perfil)} vídeos inéditos no perfil @{perfil}!")
             candidatos.extend(novos_do_perfil)
-            if not args.force:
-                break
+
+    candidatos.sort(key=calcular_score_viral, reverse=True)
+    if candidatos:
+        top_cand = candidatos[0]
+        print(f">> Top 1 mais viral selecionado: Perfil @{top_cand.get('_perfil_origem')}, Likes: {top_cand.get('like_count')}, Views: {top_cand.get('view_count')}, Score: {calcular_score_viral(top_cand)}")
 
     if not candidatos:
         print("Nenhum vídeo novo/inédito encontrado nos perfis monitorados no momento.")

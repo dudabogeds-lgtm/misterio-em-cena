@@ -710,7 +710,7 @@ def video_tem_marca_tv(video_path):
     """Lê a tela em 4 pontos do vídeo procurando logo/texto de emissora, streaming ou novela."""
     marcas = ["globo", "sbt", "record", "band", "netflix", "prime video", "disney", "hbo", "max",
               "globoplay", "novela", "capitulo", "capítulo", "episodio", "episódio", "multishow",
-              "gnt", "warner", "paramount", "star+", "ao vivo", "bbb"]
+              "gnt", "warner", "paramount", "star+", "ao vivo", "bbb", "tlc", "discovery", "gnt", "sony", "axn", "fox", "mtv", "e!", "history", "a&e", "lifetime", "investigação"]
     try:
         dur = obter_duracao_video(video_path)
         for i, p in enumerate([0.1, 0.35, 0.6, 0.85]):

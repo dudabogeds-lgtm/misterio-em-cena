@@ -202,10 +202,8 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     REACAO_FIM = 7.8
     REACAO_INICIO_MIN = 0.7
     trecho_max = REACAO_FIM - REACAO_INICIO_MIN
-    if duracao_total > 10.0:
-        t_laugh_duration = min(trecho_max, max(4.5, duracao_total * 0.45))
-    else:
-        t_laugh_duration = min(trecho_max, max(3.0, duracao_total * 0.50))
+    # Risada SÓ no finalzinho: no máximo 3s (ou 25% do vídeo), sem falar por cima da piada
+    t_laugh_duration = min(3.0, max(1.5, duracao_total * 0.25))
     t_laugh_duration = min(t_laugh_duration, max(1.0, duracao_total - 1.0))
     t_still_duration = max(0.5, duracao_total - t_laugh_duration)
     t_laugh_start = max(REACAO_INICIO_MIN, REACAO_FIM - t_laugh_duration)

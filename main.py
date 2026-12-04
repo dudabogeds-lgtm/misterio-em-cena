@@ -869,7 +869,7 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
             "contents": [{"parts": partes}],
             "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"},
         }
-        for modelo in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]:
+        for modelo in ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]:
             try:
                 r = requests.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
@@ -1333,6 +1333,39 @@ def main():
                 except Exception:
                     pass
             continue
+
+        # 3.1. Filtro de crianças com Gemini (só na parte engraçada, sem o rapaz da reação)
+        # Na dúvida descarta. Se o Gemini não responder, NÃO posta este vídeo agora.
+        try:
+            piada_check, _ = recortar_somente_piada(cand_raw, out_path="/tmp/check_piada.mp4", out_reacao="/tmp/check_reacao.mp4")
+        except Exception as e_pc:
+            print(f"Aviso ao recortar para o filtro de criança: {e_pc}. Checando o vídeo inteiro.")
+            piada_check = cand_raw
+        status_g, motivo_g = curadoria_ia.detectar_crianca_com_gemini(piada_check)
+        if status_g == "crianca":
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pelo Gemini (possível menor): {motivo_g}")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            historico.setdefault("descartados_crianca", []).append({
+                "photo_id": pid,
+                "motivo": motivo_g,
+                "timestamp": datetime.now().isoformat()
+            })
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            continue
+        if status_g != "ok":
+            print(f"PULANDO vídeo {pid}: filtro de criança do Gemini indisponível ({motivo_g}). Não posto sem checar.")
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            break  # Gemini fora do ar: não posta nada nesta rodada
 
         # 4. Auditoria de Direitos e Originalidade
         print("Iniciando auditoria preventiva de direitos e originalidade...")

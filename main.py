@@ -887,6 +887,8 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     if len(titulo_escolhido) > 40:
         titulo_escolhido = titulo_escolhido[:40].rsplit(" ", 1)[0]
 
+    # Estilo dos Shorts que viralizaram no canal: título TODO EM MAIÚSCULAS contando a cena
+    titulo_escolhido = titulo_escolhido.upper()
     titulo = f"{titulo_escolhido} #shorts"
 
     hashtags_bloco = "#shorts #humor #comedia #memesbrasil #tentenaorir"

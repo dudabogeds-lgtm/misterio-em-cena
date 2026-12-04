@@ -250,3 +250,82 @@ def detectar_crianca_no_video(video_path):
                     pass
 
     return False, None
+
+# ==========================================
+# FILTRO DE CRIANÇAS COM GEMINI (olha vários quadros do vídeo)
+# ==========================================
+MODELOS_GEMINI = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
+
+def detectar_crianca_com_gemini(video_path, n_quadros=8):
+    """
+    Pergunta ao Gemini se aparece alguém que pode ser menor de idade em qualquer quadro.
+    Devolve (status, motivo): status = "crianca", "ok" ou "erro".
+    Na dúvida o Gemini deve responder que tem criança (o vídeo é descartado).
+    Se der erro, o robô NÃO posta esse vídeo.
+    """
+    chave = os.getenv("GEMINI_API_KEY", "").strip()
+    if not chave:
+        return "erro", "GEMINI_API_KEY não configurada"
+    try:
+        import base64
+        import requests
+        try:
+            r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                "-of", "default=noprint_wrappers=1:nokey=1", video_path],
+                               capture_output=True, text=True, check=True)
+            dur = float(r.stdout.strip())
+        except Exception:
+            dur = 10.0
+        partes = []
+        for i in range(n_quadros):
+            t = dur * (i + 0.5) / n_quadros
+            q = f"/tmp/gemini_crianca_{i}.jpg"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video_path,
+                            "-frames:v", "1", "-vf", "scale=512:-2", q],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            if os.path.exists(q):
+                with open(q, "rb") as f:
+                    partes.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(f.read()).decode()}})
+                os.remove(q)
+        if not partes:
+            return "erro", "não consegui extrair quadros"
+        partes.append({"text": (
+            "Estes são quadros de um vídeo curto que vai ser postado no YouTube. "
+            "Verifique com atenção TODOS os quadros: aparece alguma pessoa que é ou pode ser menor de 18 anos "
+            "(bebê, criança, pré-adolescente ou adolescente), mesmo de costas, de longe, pequena no fundo, "
+            "parcialmente visível, em desenho realista ou só pelo corpo/tamanho/roupa? "
+            "Se houver qualquer dúvida, responda que sim. Responda só com JSON: "
+            "{\"menor\": true ou false, \"motivo\": \"frase curta\"}"
+        )})
+        corpo = {"contents": [{"parts": partes}],
+                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+        for rodada in range(3):
+          if rodada:
+              print(f"Filtro de criança: Gemini ocupado, tentando de novo em {30*rodada}s...")
+              import time as _t; _t.sleep(30 * rodada)
+          for modelo in MODELOS_GEMINI:
+            try:
+                resp = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                    headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
+                    json=corpo, timeout=45)
+                if resp.status_code != 200:
+                    print(f"Filtro de criança Gemini ({modelo}) respondeu {resp.status_code}: {resp.text[:200]}")
+                    continue
+                texto = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                texto = texto.strip().strip("`").replace("json\n", "", 1)
+                dados = json.loads(texto)
+                if isinstance(dados, list) and dados:
+                    dados = dados[0]
+                menor = dados.get("menor")
+                motivo = str(dados.get("motivo", ""))[:150]
+                if menor is False or str(menor).lower() in ("false", "nao", "não", "no"):
+                    print(f"Filtro de criança Gemini ({modelo}): sem menores -> {motivo}")
+                    return "ok", motivo
+                print(f"Filtro de criança Gemini ({modelo}): possível menor -> {motivo}")
+                return "crianca", f"Gemini: {motivo}"
+            except Exception as e:
+                print(f"Filtro de criança Gemini ({modelo}) falhou: {e}")
+        return "erro", "nenhum modelo do Gemini respondeu"
+    except Exception as e:
+        return "erro", str(e)

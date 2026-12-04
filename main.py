@@ -537,6 +537,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
         "-b:a", "192k",
         "-ar", "44100",
         "-ac", "2",
+        "-map_metadata", "-1", "-map_chapters", "-1",
         "/tmp/seg_main_final.mp4"
     ]
     subprocess.run(cmd_main, check=True)
@@ -598,6 +599,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                 "-b:a", "192k",
                 "-ar", "44100",
                 "-ac", "2",
+                "-map_metadata", "-1", "-map_chapters", "-1",
                 output_path
             ]
             subprocess.run(cmd_concat, check=True)

@@ -195,12 +195,19 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     - O rapaz fica totalmente parado no início, atento e focado, com áudio em silêncio.
     - No clímax final (últimos segundos da piada), ele solta o famoso 'Ôôôô...' e cai na risada com VOLUME ALTO e nítido.
     """
+    # Trecho da reação: 0.7s (início do 'Ôôôô') até 7.8s (fim da risada da bancada).
+    # A risada da bancada começa por volta de 3.8s, então o trecho sempre termina no fim
+    # do arquivo para que a risada apareça inteira e centralizada no clímax da piada.
+    REACAO_FIM = 7.8
+    REACAO_INICIO_MIN = 0.7
+    trecho_max = REACAO_FIM - REACAO_INICIO_MIN
     if duracao_total > 10.0:
-        t_laugh_duration = min(5.4, max(3.8, duracao_total * 0.28))
-        t_still_duration = duracao_total - t_laugh_duration
+        t_laugh_duration = min(trecho_max, max(4.5, duracao_total * 0.45))
     else:
-        t_still_duration = max(1.0, duracao_total * 0.60)
-        t_laugh_duration = duracao_total - t_still_duration
+        t_laugh_duration = min(trecho_max, max(3.0, duracao_total * 0.50))
+    t_laugh_duration = min(t_laugh_duration, max(1.0, duracao_total - 1.0))
+    t_still_duration = max(0.5, duracao_total - t_laugh_duration)
+    t_laugh_start = max(REACAO_INICIO_MIN, REACAO_FIM - t_laugh_duration)
 
     # Frame parado com o rapaz prestando atenção olhando reto pra frente (segundo 00:00:00.0)
     still_img = "/tmp/reacao_still.png"
@@ -213,11 +220,11 @@ def preparar_faixa_topo_reacao(duracao_total, reacao_path="assets/reacao_rindo.m
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-t", str(t_still_duration), "-i", still_img,
-        "-ss", "00:00:00.7", "-t", str(t_laugh_duration), "-i", reacao_path,
+        "-ss", f"{t_laugh_start:.2f}", "-t", str(t_laugh_duration), "-i", reacao_path,
         "-f", "lavfi", "-t", str(t_still_duration), "-i", "anullsrc=r=44100:cl=stereo",
         "-filter_complex",
-        "[0:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v0];"
-        "[1:v]fps=30,scale=720:570:force_original_aspect_ratio=increase,crop=720:570[v1];"
+        "[0:v]fps=30,crop=iw:ih*0.88:0:0,hflip,scale=720:570:force_original_aspect_ratio=increase,crop=720:570,setsar=1,format=yuv420p[v0];"
+        "[1:v]fps=30,crop=iw:ih*0.88:0:0,hflip,scale=720:570:force_original_aspect_ratio=increase,crop=720:570,setsar=1,format=yuv420p[v1];"
         "[v0][v1]concat=n=2:v=1:a=0[v];"
         "[2:a][1:a]concat=n=2:v=0:a=1[a]",
         "-map", "[v]",
@@ -289,7 +296,7 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     from PIL import Image, ImageDraw, ImageFont
     import textwrap
     
-    img = Image.new("RGBA", (width, height), (15, 15, 20, 245))
+    img = Image.new("RGBA", (width, height), (255, 255, 255, 255))
     draw = ImageDraw.Draw(img)
     
     # Bordas douradas chamativas
@@ -343,13 +350,11 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
         start_y = (height - total_h) // 2 - 2
         
         x1 = (width - w1) // 2
-        draw.text((x1 + 2, start_y + 2), t1, font=font_main, fill=(0, 0, 0, 240))
-        draw.text((x1, start_y), t1, font=font_main, fill=(255, 238, 0, 255))
+        draw.text((x1, start_y), t1, font=font_main, fill=(10, 10, 10, 255))
         
         x2 = (width - w2) // 2
         y2 = start_y + h1 + 8
-        draw.text((x2 + 2, y2 + 2), t2, font=font_sub, fill=(0, 0, 0, 240))
-        draw.text((x2, y2), t2, font=font_sub, fill=(255, 255, 255, 255))
+        draw.text((x2, y2), t2, font=font_sub, fill=(70, 70, 70, 255))
     else:
         linhas = textwrap.wrap(texto_principal.upper().strip(), width=28)
         if len(linhas) == 1:
@@ -358,8 +363,7 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
             tw, th = bb[2] - bb[0], bb[3] - bb[1]
             tx = (width - tw) // 2
             ty = (height - th) // 2 - 2
-            draw.text((tx + 2, ty + 2), t, font=font_main, fill=(0, 0, 0, 240))
-            draw.text((tx, ty), t, font=font_main, fill=(255, 238, 0, 255))
+            draw.text((tx, ty), t, font=font_main, fill=(10, 10, 10, 255))
         else:
             t1, t2 = linhas[0], linhas[1]
             bb1 = draw.textbbox((0, 0), t1, font=font_main)
@@ -369,12 +373,10 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
             total_h = h1 + h2 + 6
             start_y = (height - total_h) // 2 - 2
             x1 = (width - w1) // 2
-            draw.text((x1 + 2, start_y + 2), t1, font=font_main, fill=(0, 0, 0, 240))
-            draw.text((x1, start_y), t1, font=font_main, fill=(255, 238, 0, 255))
+            draw.text((x1, start_y), t1, font=font_main, fill=(10, 10, 10, 255))
             x2 = (width - w2) // 2
             y2 = start_y + h1 + 6
-            draw.text((x2 + 2, y2 + 2), t2, font=font_main, fill=(0, 0, 0, 240))
-            draw.text((x2, y2), t2, font=font_main, fill=(255, 238, 0, 255))
+            draw.text((x2, y2), t2, font=font_main, fill=(10, 10, 10, 255))
             
     # Cola emojis de risada nas extremidades da faixa
     if len(emojis) >= 2:

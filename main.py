@@ -684,6 +684,83 @@ def video_tem_marca_tv(video_path):
         print(f"Aviso no filtro de TV: {e}")
     return False
 
+# ==========================================
+# TÍTULO E FAIXA BASEADOS NO VÍDEO (Gemini, plano gratuito)
+# ==========================================
+def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
+    """Assiste o vídeo com o Gemini e devolve (titulo, faixa) curtos sobre o que acontece.
+    Se não tiver chave ou der qualquer erro, devolve (None, None) e o robô usa o jeito antigo."""
+    chave = os.getenv("GEMINI_API_KEY", "").strip()
+    if not chave or not video_path or not os.path.exists(video_path):
+        return None, None
+    try:
+        import base64
+        import requests
+
+        partes = []
+        tamanho = os.path.getsize(video_path)
+        if tamanho <= 18 * 1024 * 1024:
+            with open(video_path, "rb") as f:
+                partes.append({"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(f.read()).decode()}})
+        else:
+            # Vídeo grande: manda 6 quadros espalhados pelo vídeo
+            dur = obter_duracao_video(video_path) or 20
+            for i in range(6):
+                t = dur * (i + 0.5) / 6
+                quadro = f"/tmp/gemini_quadro_{i}.jpg"
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video_path,
+                                "-frames:v", "1", "-vf", "scale=480:-2", quadro],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+                if os.path.exists(quadro):
+                    with open(quadro, "rb") as f:
+                        partes.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(f.read()).decode()}})
+        if not partes:
+            return None, None
+
+        evitar = "; ".join([t for t in (titulos_anteriores or [])[-40:] if t])
+        instrucao = (
+            "Você é editor de um canal brasileiro de memes no YouTube Shorts. Assista este vídeo engraçado "
+            "e escreva em português do Brasil, do jeito que o brasileiro fala na internet:\n"
+            "1) 'titulo': frase curta (até 40 caracteres) contando de forma engraçada o que ACONTECE no vídeo, "
+            "como 'O PORCO VIROU UBER E DEU RUIM'. Específico deste vídeo, nada genérico como 'tente não rir'. "
+            "Sem hashtag, sem emoji.\n"
+            "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa no meio do vídeo. "
+            "Sem emoji.\n"
+            "Não invente nomes de pessoas. Não repita nem pareça com estes títulos já usados: " + (evitar or "nenhum") + ".\n"
+            "Responda só com JSON: {\"titulo\": \"...\", \"faixa\": \"...\"}"
+        )
+        partes.append({"text": instrucao})
+        corpo = {
+            "contents": [{"parts": partes}],
+            "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"},
+        }
+        for modelo in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]:
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                    headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
+                    json=corpo, timeout=120,
+                )
+                if r.status_code != 200:
+                    print(f"Gemini ({modelo}) respondeu {r.status_code}: {r.text[:200]}")
+                    continue
+                texto = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                texto = texto.strip().strip("`").replace("json\n", "", 1)
+                dados = json.loads(texto)
+                if isinstance(dados, list) and dados:
+                    dados = dados[0]
+                titulo = " ".join(str(dados.get("titulo", "")).replace("#", "").split()).strip(" .")
+                faixa = " ".join(str(dados.get("faixa", "")).replace("#", "").split()).strip(" .")
+                if len(titulo) >= 6:
+                    print(f"Gemini ({modelo}) assistiu o vídeo -> título: {titulo} | faixa: {faixa}")
+                    return titulo, (faixa or titulo)
+            except Exception as e:
+                print(f"Gemini ({modelo}) falhou: {e}")
+        return None, None
+    except Exception as e:
+        print(f"Título por IA indisponível, usando o jeito antigo: {e}")
+        return None, None
+
 def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores=None):
     if titulos_anteriores is None:
         titulos_anteriores = []
@@ -772,13 +849,22 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     texto_principal = ""
     subtitulo = ""
 
+    # 0. Primeiro tenta o título e a faixa feitos a partir do próprio vídeo (Gemini)
+    titulo_ia, faixa_ia = gerar_titulo_com_gemini(raw_path, titulos_anteriores)
+    if titulo_ia and not titulo_eh_repetido(titulo_ia, anteriores_norm):
+        titulo_escolhido = titulo_ia
+        texto_principal = (faixa_ia or titulo_ia).upper()
+        subtitulo = ""
+    elif titulo_ia:
+        print("Título da IA parecido com um já usado; usando outra opção.")
+
     # 2. Definição da faixa central e do título diferenciado
     if assunto_real:
         assunto_fmt = assunto_real.rstrip(".!?,-_ ")
         assunto_fmt = re.sub(r"(e|de|do|da|com|em|por|para|pra|que|o|a|os|as|no|na)$", "", assunto_fmt, flags=re.IGNORECASE).strip()
         if len(assunto_fmt) > 30 or len(assunto_fmt) < 8:
             assunto_fmt = ""
-    if assunto_real and assunto_fmt:
+    if not titulo_escolhido and assunto_real and assunto_fmt:
 
         texto_principal = assunto_fmt.upper()
         subtitulos_opcoes = [

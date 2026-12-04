@@ -990,7 +990,18 @@ def main():
             print(f"Encontrados {len(novos_do_perfil)} vídeos inéditos no perfil @{perfil}!")
             candidatos.extend(novos_do_perfil)
 
-    candidatos.sort(key=calcular_velocidade_viral, reverse=True)
+    def tem_legenda_util(v):
+        # O Kwai às vezes não entrega a legenda no download (vem só "..." ou vazia).
+        # Vídeos com legenda de verdade viram títulos e faixas certinhos, então têm prioridade.
+        txt = html_lib.unescape((v.get("coverCaption") or "") + " " + (v.get("caption") or ""))
+        txt = re.sub(r"[#@]\w+", " ", txt)
+        txt = re.sub(r"[^\w\sáéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇ?!,.]", " ", txt)
+        palavras = [p for p in txt.split() if len(p) >= 2 and any(ch.isalpha() for ch in p)]
+        return len(palavras) >= 2 and len(" ".join(palavras)) >= 8
+
+    candidatos.sort(key=lambda v: (1 if tem_legenda_util(v) else 0, calcular_velocidade_viral(v)), reverse=True)
+    com_legenda = sum(1 for v in candidatos if tem_legenda_util(v))
+    print(f"Candidatos com legenda legível do Kwai: {com_legenda} de {len(candidatos)} (esses vão primeiro).")
     if candidatos:
         top_cand = candidatos[0]
         score_v = calcular_velocidade_viral(top_cand)

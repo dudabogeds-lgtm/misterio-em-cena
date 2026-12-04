@@ -9,6 +9,7 @@ import os
 import sys
 import json
 import re
+import html as html_lib
 import random
 import argparse
 import subprocess
@@ -295,6 +296,9 @@ def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_ove
     """
     from PIL import Image, ImageDraw, ImageFont
     import textwrap
+    _sem_emoji = lambda t: re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", html_lib.unescape(t or "")).strip()
+    texto_principal = _sem_emoji(texto_principal)
+    subtitulo = _sem_emoji(subtitulo)
     
     img = Image.new("RGBA", (width, height), (255, 255, 255, 255))
     draw = ImageDraw.Draw(img)
@@ -711,8 +715,8 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     anteriores_norm = [normalizar_titulo_comparacao(t) for t in titulos_anteriores if t]
 
     # 1. Extração do assunto real específico do vídeo
-    cover_cap = (video_obj.get("coverCaption") or "").strip()
-    caption = (video_obj.get("caption") or "").strip()
+    cover_cap = html_lib.unescape(video_obj.get("coverCaption") or "").strip()
+    caption = html_lib.unescape(video_obj.get("caption") or "").strip()
     caption_clean = re.sub(r"[#@]\w+", "", caption).strip()
     caption_clean = " ".join(caption_clean.split())
 
@@ -720,7 +724,8 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     if cover_cap and len(cover_cap) >= 5:
         assuntos_candidatos.append(cover_cap)
 
-    if raw_path and os.path.exists(raw_path):
+    # OCR desativado: a leitura automática da tela gerava frases erradas na faixa e no título
+    if False and raw_path and os.path.exists(raw_path):
         ocr_encontrados = extrair_texto_frames(raw_path)
         for ot in ocr_encontrados:
             assuntos_candidatos.append(ot)
@@ -795,8 +800,9 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     if assunto_real:
         assunto_fmt = assunto_real.rstrip(".!?,-_ ")
         assunto_fmt = re.sub(r"(e|de|do|da|com|em|por|para|pra|que|o|a|os|as|no|na)$", "", assunto_fmt, flags=re.IGNORECASE).strip()
-        if len(assunto_fmt) > 36:
-            assunto_fmt = assunto_fmt[:36].rsplit(" ", 1)[0]
+        if len(assunto_fmt) > 30 or len(assunto_fmt) < 8:
+            assunto_fmt = ""
+    if assunto_real and assunto_fmt:
 
         texto_principal = assunto_fmt.upper()
         subtitulos_opcoes = [
@@ -809,16 +815,11 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         subtitulo = random.choice(subtitulos_opcoes)
         
         # Encurta assunto para o título ser pequeno e nunca ser cortado no celular
-        assunto_curto = assunto_fmt
-        if len(assunto_curto) > 18:
-            assunto_curto = assunto_curto[:18].rsplit(" ", 1)[0]
-
+        assunto_titulo = assunto_fmt[0].upper() + assunto_fmt[1:].lower() if assunto_fmt.isupper() else assunto_fmt
         titulos_candidatos = [
-            f"Olha isso: {assunto_curto} 😂",
-            f"Deu ruim: {assunto_curto} 🤣",
-            f"Inacreditável: {assunto_curto} 💀",
-            f"Não esperava: {assunto_curto} 😂",
-            f"Olha o final: {assunto_curto} 🤣"
+            f"{assunto_titulo} 😂",
+            f"{assunto_titulo} 🤣",
+            f"{assunto_titulo} 💀"
         ]
         
         for cand in titulos_candidatos:
@@ -861,16 +862,12 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
             subtitulo = "Espere até ver o desfecho 😂"
 
     # Garantia de título pequeno e visível (máx 34 caracteres na base antes de #shorts)
-    if len(titulo_escolhido) > 34:
-        titulo_escolhido = titulo_escolhido[:34].rsplit(" ", 1)[0]
+    if len(titulo_escolhido) > 40:
+        titulo_escolhido = titulo_escolhido[:40].rsplit(" ", 1)[0]
 
     titulo = f"{titulo_escolhido} #shorts"
 
-    hashtags_bloco = (
-        "#shorts #shortsvideo #humor #comedia #viral #memes #engraçado #risos "
-        "#videosengracados #tentenaorir #rindomuito #memebr #memesbrasil "
-        "#explorar #fyp #foryou #viralvideo #piadas #shortsfeed"
-    )
+    hashtags_bloco = "#shorts #humor #comedia #memesbrasil #tentenaorir"
 
     descricao = (
         f"{titulo_escolhido}\n\n"
@@ -888,7 +885,7 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         "shorts", "short", "youtube shorts", "humor", "comedia", "comédia",
         "memes", "memes brasil", "videos engraçados", "vídeos engraçados",
         "tente não rir", "risadas", "engraçado", "viral", "vídeo viral",
-        "piadas", "meme", "memes engraçados", "kwai humor", "comédia brasil"
+        "piadas", "meme", "memes engraçados", "comédia brasil"
     ]
 
     return titulo, descricao, tags, texto_principal, subtitulo
@@ -916,7 +913,7 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
     
     youtube = build("youtube", "v3", credentials=creds)
     
-    clean_title = titulo.replace("<", "").replace(">", "").strip()
+    clean_title = html_lib.unescape(titulo).replace("<", "").replace(">", "").strip()
     if len(clean_title) > 95:
         clean_title = clean_title[:90].rsplit(" ", 1)[0]
         if "#shorts" not in clean_title.lower():
@@ -927,7 +924,7 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
     body = {
         "snippet": {
             "title": clean_title,
-            "description": descricao,
+            "description": html_lib.unescape(descricao),
             "tags": tags,
             "categoryId": "23" # 23 = Comedy no YouTube
         },

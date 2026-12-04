@@ -286,111 +286,65 @@ def detectar_linha_divisoria(video_path):
 
 def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_overlay.png", width=720, height=110):
     """
-    Cria uma faixa grafica translucida profissional para posicionar no meio do Shorts:
-    - Fundo escuro com leve transparencia (#0F0F14 @ 245 alpha)
-    - Bordas douradas chamativas (#FFCC00) superior e inferior
-    - Texto estilizado em amarelo e branco com sombra
-    - Emojis reais de risada (😂 e 🤣) nas laterais
+    Faixa no MESMO PADRÃO dos Shorts que viralizaram no canal:
+    fundo VERMELHO sólido, frase curta em BRANCO e negrito (até 2 linhas),
+    emojis de risada nas laterais. Sem subtítulo, só a frase da cena.
     """
     from PIL import Image, ImageDraw, ImageFont
     import textwrap
-    _sem_emoji = lambda t: re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", html_lib.unescape(t or "")).strip()
-    texto_principal = _sem_emoji(texto_principal)
-    subtitulo = _sem_emoji(subtitulo)
-    
-    img = Image.new("RGBA", (width, height), (255, 255, 255, 255))
-    draw = ImageDraw.Draw(img)
-    
-    # Bordas douradas chamativas
-    draw.rectangle([(0, 0), (width, 4)], fill=(255, 204, 0, 255))
-    draw.rectangle([(0, height - 4), (width, height)], fill=(255, 204, 0, 255))
-    
-    # Fontes
-    font_main = None
-    font_sub = None
-    for fp in [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        "/usr/share/fonts/truetype/LiberationSans-Bold.ttf"
-    ]:
-        if os.path.exists(fp):
-            font_main = ImageFont.truetype(fp, 25)
-            font_sub = ImageFont.truetype(fp, 19)
-            break
-            
-    if font_main is None:
-        font_main = ImageFont.load_default()
-        font_sub = font_main
+    texto = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", html_lib.unescape(texto_principal or "")).strip().upper()
+    if not texto:
+        texto = "OLHA ISSO"
 
-    # Carrega emojis de risada dos assets
+    img = Image.new("RGBA", (width, height), (200, 16, 24, 255))
+    draw = ImageDraw.Draw(img)
+
+    font_path = None
+    for fp in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+               "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+               "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf"]:
+        if os.path.exists(fp):
+            font_path = fp
+            break
+
     emojis = []
-    emoji_candidatos = [
-        "assets/emoji_rindo.png",
-        "assets/emoji_gargalhando.png",
-        "/tmp/emoji_rindo.png",
-        "/tmp/emoji_gargalhando.png"
-    ]
-    for ep in emoji_candidatos:
-        if os.path.exists(ep) and len(emojis) < 2:
+    for ep in ["assets/emoji_gargalhando.png", "assets/emoji_rindo.png"]:
+        if os.path.exists(ep):
             try:
-                em = Image.open(ep).convert("RGBA")
-                em = em.resize((42, 42), Image.Resampling.LANCZOS)
-                emojis.append(em)
+                emojis.append(Image.open(ep).convert("RGBA").resize((48, 48), Image.Resampling.LANCZOS))
             except Exception:
                 pass
+    margem = 80 if emojis else 20
+    area_w = width - 2 * margem
 
-    if subtitulo:
-        t1 = texto_principal.upper().strip()
-        t2 = subtitulo.strip()
-        bb1 = draw.textbbox((0, 0), t1, font=font_main)
-        bb2 = draw.textbbox((0, 0), t2, font=font_sub)
-        w1, h1 = bb1[2] - bb1[0], bb1[3] - bb1[1]
-        w2, h2 = bb2[2] - bb2[0], bb2[3] - bb2[1]
-        
-        total_h = h1 + h2 + 8
-        start_y = (height - total_h) // 2 - 2
-        
-        x1 = (width - w1) // 2
-        draw.text((x1, start_y), t1, font=font_main, fill=(10, 10, 10, 255))
-        
-        x2 = (width - w2) // 2
-        y2 = start_y + h1 + 8
-        draw.text((x2, y2), t2, font=font_sub, fill=(70, 70, 70, 255))
-    else:
-        linhas = textwrap.wrap(texto_principal.upper().strip(), width=28)
-        if len(linhas) == 1:
-            t = linhas[0]
-            bb = draw.textbbox((0, 0), t, font=font_main)
-            tw, th = bb[2] - bb[0], bb[3] - bb[1]
-            tx = (width - tw) // 2
-            ty = (height - th) // 2 - 2
-            draw.text((tx, ty), t, font=font_main, fill=(10, 10, 10, 255))
+    # Ajusta o tamanho da fonte para caber em até 2 linhas
+    for tam in [38, 34, 30, 27, 24, 21]:
+        font = ImageFont.truetype(font_path, tam) if font_path else ImageFont.load_default()
+        for larg in range(30, 8, -1):
+            linhas = textwrap.wrap(texto, width=larg)
+            if len(linhas) <= 2 and all(draw.textbbox((0, 0), l, font=font)[2] <= area_w for l in linhas):
+                break
         else:
-            t1, t2 = linhas[0], linhas[1]
-            bb1 = draw.textbbox((0, 0), t1, font=font_main)
-            bb2 = draw.textbbox((0, 0), t2, font=font_main)
-            w1, h1 = bb1[2] - bb1[0], bb1[3] - bb1[1]
-            w2, h2 = bb2[2] - bb2[0], bb2[3] - bb2[1]
-            total_h = h1 + h2 + 6
-            start_y = (height - total_h) // 2 - 2
-            x1 = (width - w1) // 2
-            draw.text((x1, start_y), t1, font=font_main, fill=(10, 10, 10, 255))
-            x2 = (width - w2) // 2
-            y2 = start_y + h1 + 6
-            draw.text((x2, y2), t2, font=font_main, fill=(10, 10, 10, 255))
-            
-    # Cola emojis de risada nas extremidades da faixa
-    if len(emojis) >= 2:
-        img.paste(emojis[0], (22, (height - 42) // 2), emojis[0])
-        img.paste(emojis[1], (width - 64, (height - 42) // 2), emojis[1])
-    elif len(emojis) == 1:
-        img.paste(emojis[0], (22, (height - 42) // 2), emojis[0])
-        
+            continue
+        alt_linha = draw.textbbox((0, 0), "ÁGJ", font=font)[3]
+        if len(linhas) * alt_linha + (len(linhas) - 1) * 6 <= height - 12:
+            break
+
+    alt_linha = draw.textbbox((0, 0), "ÁGJ", font=font)[3]
+    total_h = len(linhas) * alt_linha + (len(linhas) - 1) * 6
+    y = (height - total_h) // 2
+    for l in linhas[:2]:
+        w = draw.textbbox((0, 0), l, font=font)[2]
+        draw.text(((width - w) // 2, y), l, font=font, fill=(255, 255, 255, 255),
+                  stroke_width=2, stroke_fill=(90, 0, 0, 255))
+        y += alt_linha + 6
+
+    if emojis:
+        img.paste(emojis[0], (18, (height - 48) // 2), emojis[0])
+        img.paste(emojis[-1], (width - 66, (height - 48) // 2), emojis[-1])
+
     img.save(out_path)
     return out_path
-
-
 
 def detectar_crop_sem_bordas(video_path):
     """
@@ -884,14 +838,14 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
             subtitulo = "Espere até ver o desfecho 😂"
 
     # Garantia de título pequeno e visível (máx 34 caracteres na base antes de #shorts)
-    if len(titulo_escolhido) > 40:
-        titulo_escolhido = titulo_escolhido[:40].rsplit(" ", 1)[0]
+    if len(titulo_escolhido) > 45:
+        titulo_escolhido = titulo_escolhido[:45].rsplit(" ", 1)[0]
 
     # Estilo dos Shorts que viralizaram no canal: título TODO EM MAIÚSCULAS contando a cena
     titulo_escolhido = titulo_escolhido.upper()
-    titulo = f"{titulo_escolhido} #shorts"
+    titulo = titulo_escolhido  # igual aos que viralizaram: sem hashtag no título
 
-    hashtags_bloco = "#shorts #humor #comedia #memesbrasil #tentenaorir"
+    hashtags_bloco = "#shorts #humor #memes"
 
     descricao = (
         f"{titulo_escolhido}\n\n"

@@ -422,6 +422,130 @@ def detectar_crop_sem_bordas(video_path):
         return None
 
 
+def recortar_somente_piada(video_path, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/kwai_piada_recortada.mp4", out_reacao="/tmp/kwai_reacao_original.mp4"):
+    """
+    Os videos do Kwai vem divididos: o rapaz reagindo de um lado e o video engracado do outro.
+    Acha a linha divisoria (conferindo varios quadros), descobre qual lado e o rapaz
+    comparando com o video de reacao do robo e recorta SO o video engracado.
+    Tambem recorta o lado do rapaz rindo, para usar no topo sincronizado com a piada.
+    Retorna (video_engracado, reacao_original_ou_None).
+    """
+    try:
+        from PIL import Image
+        import numpy as np
+
+        out = subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,duration", "-of", "csv=p=0", video_path
+        ]).decode().strip().split(",")
+        W, H = int(out[0]), int(out[1])
+        dur = float(out[2]) if len(out) > 2 and out[2] not in ("", "N/A") else obter_duracao_video(video_path)
+
+        def ler_quadros(path, tempos, prefixo):
+            quadros = []
+            for i, t in enumerate(tempos):
+                fpath = f"/tmp/{prefixo}_{i}.jpg"
+                subprocess.run(["ffmpeg", "-y", "-ss", f"{t:.2f}", "-i", path, "-vframes", "1", fpath],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(fpath):
+                    try:
+                        quadros.append(Image.open(fpath).convert("RGB"))
+                    except Exception:
+                        pass
+            return quadros
+
+        quadros = ler_quadros(video_path, [dur * f for f in (0.12, 0.3, 0.5, 0.7, 0.88)], "piada_div")
+        if len(quadros) < 3:
+            return video_path, None
+
+        # 1. Linha divisoria: precisa aparecer no mesmo lugar em pelo menos 3 quadros
+        candidatos = []
+        for im in quadros:
+            arr = np.asarray(im.resize((W, H))).astype(float)
+            y0, y1 = int(H * 0.22), int(H * 0.78)
+            diffs = np.abs(arr[y0 + 1:y1 + 1] - arr[y0:y1]).mean(axis=(1, 2))
+            idx = int(np.argmax(diffs))
+            if diffs[idx] > 14.0:
+                candidatos.append(y0 + idx)
+        split_y = None
+        for c in candidatos:
+            perto = [d for d in candidatos if abs(d - c) <= 4]
+            if len(perto) >= 3:
+                split_y = int(np.median(perto))
+                break
+        if split_y is None:
+            print("Nenhuma divisao fixa detectada no video do Kwai. Usando a cena inteira.")
+            return video_path, None
+
+        # 2. Qual lado e o rapaz reagindo? Compara cada lado com o video de reacao do robo.
+        def assinatura(im):
+            return np.asarray(im.resize((32, 18))).astype(float)
+
+        lado_piada = "baixo"
+        if os.path.exists(reacao_path):
+            dur_r = obter_duracao_video(reacao_path) or 8.0
+            refs = [assinatura(r) for r in ler_quadros(reacao_path, [dur_r * k / 12 for k in range(12)], "reac_ref")]
+            if refs:
+                def dist(im):
+                    a = assinatura(im)
+                    return min(np.abs(a - r).mean() for r in refs)
+                d_cima = np.mean([dist(im.resize((W, H)).crop((0, 0, W, split_y))) for im in quadros])
+                d_baixo = np.mean([dist(im.resize((W, H)).crop((0, split_y, W, H))) for im in quadros])
+                lado_piada = "cima" if d_baixo < d_cima else "baixo"
+                print(f"Comparacao com a reacao: cima={d_cima:.1f} baixo={d_baixo:.1f} -> video engracado em {lado_piada}")
+
+        margem = 4  # descarta a propria linha divisoria
+        if lado_piada == "baixo":
+            y_ini, alt = split_y + margem, H - split_y - margem
+        else:
+            y_ini, alt = 0, split_y - margem
+        y_ini = (y_ini // 2) * 2
+        alt = (alt // 2) * 2
+        if alt < H * 0.2:
+            print("Parte engracada pequena demais apos a divisao. Usando a cena inteira.")
+            return video_path, None
+
+        print(f">> Divisao em y={split_y}: recortando SO o video engracado ({lado_piada}, {W}x{alt} a partir de y={y_ini}).")
+        subprocess.run([
+            "ffmpeg", "-y", "-i", video_path,
+            "-vf", f"crop={W}:{alt}:0:{y_ini}",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
+            "-c:a", "copy", out_path
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Lado do rapaz rindo, ja sincronizado com a piada no video original
+        if lado_piada == "baixo":
+            ry, ralt = 0, split_y - margem
+        else:
+            ry, ralt = split_y + margem, H - split_y - margem
+        ry, ralt = (ry // 2) * 2, (ralt // 2) * 2
+        reacao_ok = None
+        try:
+            subprocess.run([
+                "ffmpeg", "-y", "-i", video_path, "-an",
+                "-vf", f"crop={W}:{ralt}:0:{ry}",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p", out_reacao
+            ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            reacao_ok = out_reacao
+        except Exception as e_r:
+            print(f"Aviso ao recortar a reacao original: {e_r}")
+        return out_path, reacao_ok
+    except Exception as e:
+        print(f"Aviso ao recortar o video engracado: {e}. Usando a cena inteira.")
+        return video_path, None
+
+def preparar_topo_reacao_original(reacao_original, duracao_total, out_path="/tmp/topo_reacao.mp4"):
+    """Topo com a risada do proprio video do Kwai, espelhada e centralizada, no momento exato da piada."""
+    subprocess.run([
+        "ffmpeg", "-y", "-i", reacao_original,
+        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+        "-filter_complex", "[0:v]fps=30,hflip,scale=720:570:force_original_aspect_ratio=increase,crop=720:570,setsar=1,format=yuv420p[v]",
+        "-map", "[v]", "-map", "1:a", "-t", str(duracao_total),
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-c:a", "aac", out_path
+    ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print("Topo montado com a risada do video original do Kwai, sincronizada com a piada.")
+    return out_path
+
+
 def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
     """
     Edição 100% profissional para YouTube Shorts:
@@ -431,6 +555,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     4. Áudio: Introdução neural de 2s ANTES do vídeo + som original 100% limpo da piada
     """
     print(f"Iniciando edicao profissional requadrada (Texto: {texto_principal} | Sub: {subtitulo})...")
+    input_path, reacao_original = recortar_somente_piada(input_path, reacao_path)
     duracao_total = obter_duracao_video(input_path)
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
@@ -453,7 +578,16 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
 
     # 2. Faixa Superior (Reacao do Rapaz com sincronia no climax)
     topo_path = "/tmp/topo_reacao.mp4"
-    if os.path.exists(reacao_path):
+    topo_sincronizado = False
+    if reacao_original:
+        try:
+            preparar_topo_reacao_original(reacao_original, duracao_total, topo_path)
+            topo_sincronizado = True
+        except Exception as e_topo:
+            print(f"Aviso no topo com a reacao original ({e_topo}), usando a reacao padrao.")
+    if topo_sincronizado:
+        pass
+    elif os.path.exists(reacao_path):
         preparar_faixa_topo_reacao(duracao_total, reacao_path, topo_path)
     else:
         subprocess.run([
@@ -520,6 +654,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
             
             cmd_hook = [
                 "ffmpeg", "-y",
+            ] + (["-ss", str(t_hook_start), "-t", str(dur_hook)] if topo_sincronizado else []) + [
                 "-i", topo_path,
                 "-ss", str(t_hook_start), "-t", str(dur_hook),
                 "-i", input_path,

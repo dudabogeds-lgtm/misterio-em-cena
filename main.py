@@ -706,6 +706,30 @@ def titulo_eh_repetido(candidato, lista_anteriores_norm):
     return False
 
 
+def video_tem_marca_tv(video_path):
+    """Lê a tela em 4 pontos do vídeo procurando logo/texto de emissora, streaming ou novela."""
+    marcas = ["globo", "sbt", "record", "band", "netflix", "prime video", "disney", "hbo", "max",
+              "globoplay", "novela", "capitulo", "capítulo", "episodio", "episódio", "multishow",
+              "gnt", "warner", "paramount", "star+", "ao vivo", "bbb"]
+    try:
+        dur = obter_duracao_video(video_path)
+        for i, p in enumerate([0.1, 0.35, 0.6, 0.85]):
+            f_img = f"/tmp/tv_check_{i}.jpg"
+            subprocess.run(["ffmpeg", "-y", "-ss", f"{dur * p:.2f}", "-i", video_path, "-vframes", "1", "-q:v", "2", f_img],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if not os.path.exists(f_img):
+                continue
+            txt = subprocess.run(["tesseract", f_img, "stdout", "-l", "por+eng"], capture_output=True, text=True, timeout=8).stdout.lower()
+            os.remove(f_img)
+            palavras = set(re.findall(r"[a-zçãõáéíóú+]+", txt))
+            for m in marcas:
+                if (" " in m and m in txt) or m in palavras:
+                    print(f"Marca de TV/streaming na tela: '{m}'")
+                    return True
+    except Exception as e:
+        print(f"Aviso no filtro de TV: {e}")
+    return False
+
 def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores=None):
     if titulos_anteriores is None:
         titulos_anteriores = []
@@ -1043,7 +1067,14 @@ def main():
             "forro", "forró", "letra", "status", "tipografia", "louvor", "gospel", "trap", "rap",
             "cover", "show", "violao", "violão", "acustico", "acústico", "hit", "audio oficial",
             "áudio oficial", "saudade", "eutocomsaudade", "motivação", "motivacional", "treino",
-            "academia", "lutesempre", "vivaavida", "animenaruto", "poesia"
+            "academia", "lutesempre", "vivaavida", "animenaruto", "poesia",
+            # TV, programas, filmes e streaming (os que mais geram reivindicação de direitos)
+            "globo", "globoplay", "sbt", "record", "band ", "bbb", "big brother", "afazenda", "a fazenda",
+            "programa", "ratinho", "faustao", "faustão", "domingao", "domingão", "huck", "silvio santos",
+            "jornal", "reality", "filme", "movie", "netflix", "prime video", "disney", "hbo", "serie ",
+            "série", "trecho", "cena de", "cenas de", "telenovela", "malhacao", "malhação", "chaves",
+            "anime", "desenho", "copa", "futebol", "gol ", "golaço", "jogo do", "brasileirao", "brasileirão",
+            "remix", "spotify", "lyrics", "mv "
         ]
         if any(tn in cap_cand_lower for tn in termos_bloqueados):
             print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado por conter tema bloqueado (música/drama/status/novela): {cap_cand[:50]}.")
@@ -1078,6 +1109,16 @@ def main():
         print(f"Duração do candidato {pid}: {duracao_cand:.1f}s")
         if duracao_cand > 58.0 or duracao_cand < 6.0:
             print(f"DESCARTE AUTOMÁTICO: Duração inválida para Shorts ({duracao_cand:.1f}s). Limite: 6s a 58s.")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                os.remove(cand_raw)
+            continue
+
+        # 2.2. Filtro de TV/filme/streaming pela tela (logo ou texto de emissora)
+        if video_tem_marca_tv(cand_raw):
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} parece ser de TV/filme/streaming (risco de direitos autorais).")
             if pid not in historico["postados_kwai"]:
                 historico["postados_kwai"].append(pid)
             salvar_historico(historico)

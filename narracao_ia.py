@@ -74,17 +74,20 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
         return []
     anteriores_norm = [_norm(f) for f in falas_anteriores]
     evitar = " | ".join(falas_anteriores[-60:]) or "nenhuma"
-    qtd = 2 if dur < 12 else (3 if dur < 25 else 4)
+    qtd = 3 if dur < 12 else (4 if dur < 25 else 5)
     instrucao = (
-        f"Você é o narrador de um canal brasileiro de humor no YouTube Shorts. Este vídeo tem {dur:.1f} segundos. "
-        f"Assista com atenção e escreva {qtd} comentários falados, em português do Brasil, bem animados, "
-        "do jeito que um brasileiro engraçado comenta vendo o vídeo com os amigos e rindo junto.\n"
+        f"Você é o NARRADOR de um canal brasileiro de humor no YouTube Shorts, com personalidade própria: "
+        f"um cara zoeiro, animado, que conta a cena como se fosse uma história pros amigos. Este vídeo tem {dur:.1f} segundos. "
+        f"Assista com atenção e escreva {qtd} falas em português do Brasil que formem uma MINI HISTÓRIA com começo, meio e fim:\n"
+        "1) GANCHO (no segundo 0): uma frase curta que prende quem tá passando o dedo, criando expectativa sobre ESTA cena "
+        "(ex.: 'Esse cara achou que ia sair por cima...'). Sem entregar o final.\n"
+        "2) MEIO: narre o que a pessoa está tentando fazer, com zoeira e exagero, como se você soubesse que vai dar ruim.\n"
+        "3) FINAL: logo DEPOIS do momento mais engraçado, uma reação/piada sua que dá um sentido novo à cena (a sua opinião, não descrever o óbvio).\n"
         "Regras:\n"
-        "- Cada comentário fala de algo ESPECÍFICO que acontece naquele momento do vídeo (nada genérico como 'olha isso' ou 'tente não rir').\n"
-        "- Distribua do começo até o final: o primeiro nos 2 primeiros segundos e o último reagindo ao final/desfecho.\n"
-        "- Curtos: no máximo 12 palavras cada, para caber sem atrapalhar o som do vídeo.\n"
-        "- Deixe espaço: não comente em cima do momento mais engraçado, comente logo depois.\n"
-        "- Não invente nomes, não use palavrão pesado, não peça like.\n"
+        "- Tudo ESPECÍFICO deste vídeo (nada genérico como 'olha isso' ou 'tente não rir').\n"
+        "- Curtas: no máximo 12 palavras cada, para caber sem atrapalhar o som do vídeo.\n"
+        "- Nunca fale em cima do momento mais engraçado, deixe ele respirar e comente logo depois.\n"
+        "- Não invente nomes, não use palavrão pesado, não peça like nem inscrição.\n"
         "- NUNCA repita nem pareça com estas falas que o canal já usou: " + evitar + "\n"
         "Responda só com JSON: {\"falas\": [{\"inicio\": segundos, \"fala\": \"...\"}]}"
     )
@@ -131,7 +134,7 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
 def falar_gemini(texto, out_wav, chave):
     import requests
     corpo = {
-        "contents": [{"parts": [{"text": "Fale em português do Brasil, bem animado e rindo, como quem comenta um vídeo engraçado com os amigos: " + texto}]}],
+        "contents": [{"parts": [{"text": "Fale em português do Brasil, bem animado, rápido e zoeiro, como um narrador engraçado contando a cena pros amigos e segurando o riso: " + texto}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOZ_GEMINI}}},
@@ -241,3 +244,36 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
     except Exception as e:
         print(f"Narração falhou ({e}): vídeo vai sem narração.")
         return video_path, []
+
+
+def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="assets/musicas", historico=None):
+    """Coloca uma música ORIGINAL do canal (feita por IA, sem direitos de terceiros) bem baixinha de fundo.
+    Alterna as faixas para não repetir a mesma em seguida. Se falhar, devolve o vídeo sem música."""
+    try:
+        import random
+        if not os.path.isdir(pasta):
+            return video_path, None
+        faixas = sorted(f for f in os.listdir(pasta) if f.lower().endswith((".mp3", ".wav", ".m4a")))
+        if not faixas:
+            return video_path, None
+        ultimas = list((historico or {}).get("musicas_usadas", []))[-2:]
+        opcoes = [f for f in faixas if f not in ultimas] or faixas
+        escolhida = random.choice(opcoes)
+        dur = _dur(video_path)
+        inicio = random.uniform(0, max(0.0, _dur(os.path.join(pasta, escolhida)) - min(dur, 25)))
+        filtro = (
+            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.12,"
+            f"afade=t=in:st=0:d=0.6,afade=t=out:st={max(0.0, dur - 1.0):.2f}:d=1.0[mus];"
+            "[0:a]aresample=44100,aformat=channel_layouts=stereo[orig];"
+            "[orig][mus]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]"
+        )
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
+                        "-stream_loop", "-1", "-ss", f"{inicio:.2f}", "-i", os.path.join(pasta, escolhida),
+                        "-filter_complex", filtro, "-map", "0:v", "-map", "[a]",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                        "-t", f"{dur:.3f}", out_path], check=True)
+        print(f"Música original de fundo aplicada: {escolhida}")
+        return out_path, escolhida
+    except Exception as e:
+        print(f"Música de fundo falhou ({e}): vídeo segue sem música.")
+        return video_path, None

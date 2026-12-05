@@ -547,154 +547,66 @@ def preparar_topo_reacao_original(reacao_original, duracao_total, out_path="/tmp
     return out_path
 
 
+def _filtro_layout_sem_reacao(entrada_v, dur, sufixo=""):
+    """Layout novo (sem o rapaz rindo, que o YouTube considera reação sem fala):
+    fundo desfocado do próprio vídeo, piada grande no centro e faixa com o comentário em cima."""
+    s = sufixo
+    return (
+        f"{entrada_v}split[v_fg{s}][v_bg{s}];"
+        f"[v_bg{s}]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=30:6,eq=brightness=-0.08[bg{s}];"
+        f"[v_fg{s}]scale=720:980:force_original_aspect_ratio=decrease[fg{s}];"
+        f"[bg{s}][fg{s}]overlay=(W-w)/2:250+(980-h)/2[b1{s}];"
+        f"[b1{s}][1:v]overlay=0:130[v]"
+    )
+
+
 def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
     """
-    Edição 100% profissional para YouTube Shorts:
-    1. Topo (720x570): Rapaz de fone congelado/olhando até a risada no clímax final
-    2. Meio (720x100): Faixa central com bordas douradas, texto chamativo e emojis
-    3. Embaixo (720x610): SÓ o vídeo engraçado requadrado (meme do Kwai cortado fora!)
-    4. Áudio: Introdução neural de 2s ANTES do vídeo + som original 100% limpo da piada
+    Edição para YouTube Shorts (versão original, sem a faixa de reação):
+    1. Fundo: o próprio vídeo desfocado, ocupando a tela toda
+    2. Topo: faixa com o comentário engraçado do canal (texto do Gemini)
+    3. Centro: SÓ o vídeo engraçado, grande (meme do Kwai e reação original cortados fora)
+    4. Começo: teaser do clímax com "ESPERA O FINAL" pra segurar quem tá passando
+    A narração e a música entram depois, no narracao_ia.py.
     """
-    print(f"Iniciando edicao profissional requadrada (Texto: {texto_principal} | Sub: {subtitulo})...")
-    input_path, reacao_original = recortar_somente_piada(input_path, reacao_path)
+    print(f"Iniciando edicao sem reação (Texto: {texto_principal} | Sub: {subtitulo})...")
+    input_path, _reacao_original = recortar_somente_piada(input_path, reacao_path)
     duracao_total = obter_duracao_video(input_path)
     print(f"Duracao do video da piada: {duracao_total:.2f}s")
 
-    cmd_probe = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", input_path]
-    w_in, h_in = map(int, subprocess.check_output(cmd_probe).decode().strip().split(","))
-
     crop_filter = detectar_crop_sem_bordas(input_path)
-    if crop_filter:
-        input_bot_v = f"[1:v]{crop_filter}[v_clean];[v_clean]"
-        input_hook_v = f"[1:v]{crop_filter}[v_clean_h];[v_clean_h]"
-    else:
-        input_bot_v = "[1:v]"
-        input_hook_v = "[1:v]"
+    entrada_v = f"[0:v]{crop_filter}[v_clean];[v_clean]" if crop_filter else "[0:v]"
 
-    print("Reenquadrando vídeo da piada para preencher a parte inferior sem cortar nada da cena...")
-
-    # 1. Faixa Central
     banner_path = "/tmp/banner_overlay.png"
     criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=100)
 
-    # 2. Faixa Superior (Reacao do Rapaz com sincronia no climax)
-    topo_path = "/tmp/topo_reacao.mp4"
-    topo_sincronizado = False
-    if reacao_original:
-        try:
-            preparar_topo_reacao_original(reacao_original, duracao_total, topo_path)
-            topo_sincronizado = True
-        except Exception as e_topo:
-            print(f"Aviso no topo com a reacao original ({e_topo}), usando a reacao padrao.")
-    if topo_sincronizado:
-        pass
-    elif os.path.exists(reacao_path):
-        preparar_faixa_topo_reacao(duracao_total, reacao_path, topo_path)
-    else:
-        subprocess.run([
-            "ffmpeg", "-y",
-            "-f", "lavfi", "-i", f"color=c=black:s=720x570:d={duracao_total}:r=30",
-            "-f", "lavfi", "-i", f"anullsrc=r=44100:cl=stereo",
-            "-t", str(duracao_total),
-            "-c:v", "libx264", "-c:a", "aac", topo_path
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    comum_saida = ["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+                   "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
 
-    # 3. Renderização do Segmento Principal (Áudio da Piada + ÁUDIO DA REAÇÃO ALTO NO FINAL)
-    filter_complex_main = (
-        f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-        f"{input_bot_v}split[v_fg][v_bg];[v_bg]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot];[v_fg]scale=720:610:force_original_aspect_ratio=decrease[fg_bot];[bg_bot][fg_bot]overlay=(W-w)/2:(H-h)/2[bot];"
-        f"color=c=black:s=720x1280:d={duracao_total}:r=30[bg];"
-        f"[bg][top]overlay=0:0[b1];"
-        f"[b1][bot]overlay=0:670[b2];"
-        f"[b2][2:v]overlay=0:570[v];"
-        f"[0:a]acompressor=threshold=-16dB:ratio=3:attack=10:release=100,volume=6.0,alimiter=limit=0.99[areac];"
-        f"[1:a]volume=0.7[aprank];"
-        f"[aprank][areac]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
-    )
+    filtro_main = _filtro_layout_sem_reacao(entrada_v, duracao_total) + \
+        ";[0:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.0[a]"
+    subprocess.run(["ffmpeg", "-y", "-i", input_path, "-i", banner_path,
+                    "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]"] + comum_saida +
+                   ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
 
-    cmd_main = [
-        "ffmpeg", "-y",
-        "-i", topo_path,
-        "-i", input_path,
-        "-i", banner_path,
-        "-filter_complex", filter_complex_main,
-        "-map", "[v]",
-        "-map", "[a]",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "20",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ar", "44100",
-        "-ac", "2",
-        "-map_metadata", "-1", "-map_chapters", "-1",
-        "/tmp/seg_main_final.mp4"
-    ]
-    subprocess.run(cmd_main, check=True)
-
-    # 4. Gancho Viral (Teaser de 1.5s do Clímax no início para prender retenção e evitar swipe)
     if duracao_total >= 5.0:
         try:
             dur_hook = 1.8
             t_hook_start = max(1.0, duracao_total * 0.72)
             if t_hook_start + dur_hook > duracao_total:
                 t_hook_start = max(0.5, duracao_total - dur_hook - 0.2)
-
             banner_hook_path = "/tmp/banner_hook.png"
             criar_faixa_central("ESPERA O FINAL... 😱", "Veja como isso começou 👇", out_path=banner_hook_path, width=720, height=100)
-            
-            filter_complex_hook = (
-                f"[0:v]scale=720:570:force_original_aspect_ratio=increase,crop=720:570[top];"
-                f"{input_hook_v}split[v_fg_h][v_bg_h];[v_bg_h]scale=720:610:force_original_aspect_ratio=increase,crop=720:610,boxblur=25:5[bg_bot_h];[v_fg_h]scale=720:610:force_original_aspect_ratio=decrease[fg_bot_h];[bg_bot_h][fg_bot_h]overlay=(W-w)/2:(H-h)/2[bot];"
-                f"color=c=black:s=720x1280:d={dur_hook}:r=30[bg];"
-                f"[bg][top]overlay=0:0[b1];"
-                f"[b1][bot]overlay=0:670[b2];"
-                f"[b2][2:v]overlay=0:570[v]"
-            )
-            
-            cmd_hook = [
-                "ffmpeg", "-y",
-            ] + (["-ss", str(t_hook_start), "-t", str(dur_hook)] if topo_sincronizado else []) + [
-                "-i", topo_path,
-                "-ss", str(t_hook_start), "-t", str(dur_hook),
-                "-i", input_path,
-                "-i", banner_hook_path,
-                "-filter_complex", filter_complex_hook,
-                "-map", "[v]",
-                "-map", "1:a?",
-                "-t", str(dur_hook),
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "20",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", "44100",
-                "-ac", "2",
-                "/tmp/seg_hook_final.mp4"
-            ]
-            subprocess.run(cmd_hook, check=True)
-
-            cmd_concat = [
-                "ffmpeg", "-y",
-                "-i", "/tmp/seg_hook_final.mp4",
-                "-i", "/tmp/seg_main_final.mp4",
-                "-filter_complex", "[0:v]setpts=PTS-STARTPTS[v0];[0:a]asetpts=PTS-STARTPTS[a0];[1:v]setpts=PTS-STARTPTS[v1];[1:a]asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
-                "-map", "[v]",
-                "-map", "[a]",
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "20",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", "44100",
-                "-ac", "2",
-                "-map_metadata", "-1", "-map_chapters", "-1",
-                output_path
-            ]
-            subprocess.run(cmd_concat, check=True)
+            filtro_hook = _filtro_layout_sem_reacao(entrada_v, dur_hook, "h") + \
+                ";[0:a]aresample=44100,aformat=channel_layouts=stereo[a]"
+            subprocess.run(["ffmpeg", "-y", "-ss", str(t_hook_start), "-t", str(dur_hook), "-i", input_path,
+                            "-i", banner_hook_path, "-filter_complex", filtro_hook,
+                            "-map", "[v]", "-map", "[a]", "-t", str(dur_hook)] + comum_saida +
+                           ["/tmp/seg_hook_final.mp4"], check=True)
+            subprocess.run(["ffmpeg", "-y", "-i", "/tmp/seg_hook_final.mp4", "-i", "/tmp/seg_main_final.mp4",
+                            "-filter_complex", "[0:v]setpts=PTS-STARTPTS[v0];[0:a]asetpts=PTS-STARTPTS[a0];[1:v]setpts=PTS-STARTPTS[v1];[1:a]asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
+                            "-map", "[v]", "-map", "[a]"] + comum_saida +
+                           ["-map_metadata", "-1", "-map_chapters", "-1", output_path], check=True)
             print("Gancho inicial do clímax e vídeo principal concatenados com sucesso!")
             return output_path
         except Exception as e_hook:
@@ -857,10 +769,12 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
         instrucao = (
             "Você é editor de um canal brasileiro de memes no YouTube Shorts. Assista este vídeo engraçado "
             "e escreva em português do Brasil, do jeito que o brasileiro fala na internet:\n"
-            "1) 'titulo': frase curta (até 40 caracteres) contando de forma engraçada o que ACONTECE no vídeo, "
-            "como 'O PORCO VIROU UBER E DEU RUIM'. Específico deste vídeo, nada genérico como 'tente não rir'. "
-            "Sem hashtag, sem emoji.\n"
-            "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa no meio do vídeo. "
+            "1) 'titulo': até 45 caracteres, escrito como um COMENTÁRIO de amigo mandando o vídeo no grupo, "
+            "contando de forma engraçada o que ACONTECE neste vídeo. Pode começar com 'Esse', 'Ele', 'Mano' ou 'Quando'. "
+            "Termine com UM emoji que combine (😂 🤣 💀 😭 😅). Exemplos de estilo: 'Esse porco virou Uber e deu ruim 💀', "
+            "'Ele achou que ninguém tava vendo 😭'. Específico deste vídeo, nada genérico como 'tente não rir'. "
+            "Sem pergunta, sem hashtag, sem caixa alta no título inteiro.\n"
+            "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa do vídeo. "
             "Sem emoji.\n"
             "Não invente nomes de pessoas. Não repita nem pareça com estes títulos já usados: " + (evitar or "nenhum") + ".\n"
             "Responda só com JSON: {\"titulo\": \"...\", \"faixa\": \"...\"}"
@@ -1060,11 +974,14 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
             subtitulo = "Espere até ver o desfecho 😂"
 
     # Garantia de título pequeno e visível (máx 34 caracteres na base antes de #shorts)
-    if len(titulo_escolhido) > 45:
-        titulo_escolhido = titulo_escolhido[:45].rsplit(" ", 1)[0]
+    if len(titulo_escolhido) > 55:
+        titulo_escolhido = titulo_escolhido[:55].rsplit(" ", 1)[0]
 
-    # Estilo dos Shorts que viralizaram no canal: título TODO EM MAIÚSCULAS contando a cena
-    titulo_escolhido = titulo_escolhido.upper()
+    # Título no estilo comentário de amigo (com emoji), não tudo em maiúsculas
+    if titulo_ia and titulo_escolhido == titulo_ia:
+        pass
+    else:
+        titulo_escolhido = titulo_escolhido[:1].upper() + titulo_escolhido[1:].lower() if titulo_escolhido.isupper() else titulo_escolhido
     titulo = titulo_escolhido  # igual aos que viralizaram: sem hashtag no título
 
     hashtags_bloco = "#shorts #humor #memes"
@@ -1075,9 +992,8 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         f"👀 Fique até o final para ver o desfecho hilário.\n\n"
         f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada diária!\n"
         f"💬 Comente o que você achou dessa cena aqui embaixo!\n\n"
-        f"📌 Aviso de Direitos e Créditos:\n"
-        f"Este canal é dedicado ao entretenimento e à curadoria dos melhores momentos da web.\n"
-        f"Todos os direitos pertencem aos seus respectivos criadores.\n\n"
+        f"🎙️ Narração e comentários originais do canal. Música original.\n"
+        f"📌 Créditos: clipe original de seus respectivos criadores, usado com comentário e edição do canal.\n\n"
         f"{hashtags_bloco}"
     )
 
@@ -1428,6 +1344,10 @@ def main():
     # 5. Narração original: o Gemini assiste o vídeo editado e comenta do começo ao fim,
     #    sempre com a mesma voz e com falas que o canal nunca usou antes
     final_path, falas_usadas = narracao_ia.narrar_video(final_path, historico)
+    final_path, musica_usada = narracao_ia.aplicar_musica(final_path, historico=historico)
+    if musica_usada:
+        historico.setdefault("musicas_usadas", []).append(musica_usada)
+        historico["musicas_usadas"] = historico["musicas_usadas"][-20:]
 
     # 4. Thumbnail
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")

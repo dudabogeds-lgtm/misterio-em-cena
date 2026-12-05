@@ -2,12 +2,9 @@ name: Publicador Automatico de Humor Kwai -> YouTube Shorts
 
 on:
   schedule:
-    # 5 publicações de Shorts por dia (Horário de Brasília):
-    - cron: '0 10 * * *'  # 07:00 BRT
-    - cron: '0 13 * * *'  # 10:00 BRT
-    - cron: '0 16 * * *'  # 13:00 BRT
-    - cron: '0 19 * * *'  # 16:00 BRT
-    - cron: '0 23 * * *'  # 20:00 BRT
+    # 2 publicações de Shorts por dia (Horário de Brasília), pra não parecer produção em massa:
+    - cron: '0 15 * * *'  # 12:00 BRT
+    - cron: '0 22 * * *'  # 19:00 BRT
   workflow_dispatch:
 
 permissions:

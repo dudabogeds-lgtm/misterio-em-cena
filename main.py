@@ -1078,6 +1078,7 @@ def main():
     parser = argparse.ArgumentParser(description="Publicador Automático de Humor do Kwai para YouTube Shorts")
     parser.add_argument("--user", default=KWAI_USER_PADRAO, help="Nome de usuário do Kwai a monitorar")
     parser.add_argument("--force", action="store_true", help="Força postagem mesmo se já postado")
+    parser.add_argument("--teste", action="store_true", help="Gera o vídeo pronto mas NÃO publica no YouTube")
     args = parser.parse_args()
 
     historico = carregar_historico()
@@ -1383,6 +1384,16 @@ def main():
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")
     print(f"Título: {titulo}")
     print(f"Tags: {tags}")
+
+    # Modo teste: só salva o vídeo pronto pra conferir, sem publicar
+    if args.teste:
+        import shutil
+        os.makedirs("saida_teste", exist_ok=True)
+        shutil.copy(final_path, "saida_teste/video_teste.mp4")
+        with open("saida_teste/info.txt", "w", encoding="utf-8") as f:
+            f.write(f"Título: {titulo}\nFalas: {falas_usadas}\nMúsica: {musica_usada}\nKwai: {pid}\n")
+        print(f"MODO TESTE: vídeo salvo em saida_teste/video_teste.mp4 (não publicado). Título: {titulo}")
+        return
 
     # 5. Upload no YouTube
     video_id, url_final = upload_youtube(final_path, thumb_path, titulo, descricao, tags)

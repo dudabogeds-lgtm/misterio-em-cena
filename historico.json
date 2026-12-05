@@ -72,7 +72,9 @@
     "5258947049099545000",
     "5193081957534506000",
     "5242621554563653000",
-    "5209126031067170000"
+    "5209126031067170000",
+    "5202089157924964000",
+    "5197022605272619000"
   ],
   "uploads_youtube": [
     {
@@ -350,6 +352,12 @@
       "youtube_id": "-kYOQKJGXqs",
       "url": "https://youtube.com/shorts/-kYOQKJGXqs",
       "titulo": "COMO A LAVA LOUÇAS REALMENTE FUNCIONA"
+    },
+    {
+      "photo_id": "5197022605272619000",
+      "youtube_id": "GvlVHbQPrJY",
+      "url": "https://youtube.com/shorts/GvlVHbQPrJY",
+      "titulo": "ELE MIROU NO AGUDO E DEU NISSO"
     }
   ],
   "descartados_crianca": [
@@ -362,6 +370,11 @@
       "photo_id": "5227421898056582000",
       "motivo": "Rosto de criança detectado (Idade estimada: 9 anos)",
       "timestamp": "2026-12-03T00:23:41.574148"
+    },
+    {
+      "photo_id": "5202089157924964000",
+      "motivo": "Gemini: Possível presença de menores de idade entre os espectadores na multidão ao longo da pista.",
+      "timestamp": "2026-12-05T18:43:05.433556"
     }
   ]
 }

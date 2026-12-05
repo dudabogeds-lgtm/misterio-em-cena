@@ -134,7 +134,7 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
 def falar_gemini(texto, out_wav, chave):
     import requests
     corpo = {
-        "contents": [{"parts": [{"text": "Fale em português do Brasil, bem animado, rápido e zoeiro, como um narrador engraçado contando a cena pros amigos e segurando o riso: " + texto}]}],
+        "contents": [{"parts": [{"text": "Diga rápido, animado e zoeiro: " + texto}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOZ_GEMINI}}},
@@ -156,8 +156,13 @@ def falar_gemini(texto, out_wav, chave):
             raw = out_wav + ".pcm"
             with open(raw, "wb") as f:
                 f.write(pcm)
+            # corta silêncio do começo e do fim
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", rate, "-ac", "1",
-                            "-i", raw, out_wav], check=True)
+                            "-i", raw, "-af",
+                            "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                            "silenceremove=start_periods=1:start_threshold=-45dB,areverse",
+                            out_wav], check=True)
+            print(f"Voz Gemini ({modelo}): {_dur(out_wav):.1f}s -> {texto[:60]}")
             if _dur(out_wav) > 0.3:
                 return True
         except Exception as e:
@@ -184,13 +189,24 @@ def mixar_narracao(video_path, clipes, out_path):
     e abaixa o som do vídeo só enquanto o narrador fala."""
     dur_video = _dur(video_path)
     ajustados, fim_anterior = [], 0.0
-    for ini, wav in clipes:
+    print(f"Duração do vídeo pra narrar: {dur_video:.1f}s")
+    for idx, (ini, wav) in enumerate(clipes):
         d = _dur(wav)
+        # espaço até a próxima fala (ou até o fim do vídeo)
+        prox = clipes[idx + 1][0] if idx + 1 < len(clipes) else dur_video - 0.1
+        espaco = max(0.5, max(prox, ini + 0.5) - max(ini, fim_anterior + 0.25))
+        if d > espaco and d > 0:
+            fator = min(1.45, d / espaco)
+            if fator > 1.02:
+                rap = wav.replace(".wav", "_rap.wav")
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", f"atempo={fator:.3f}", rap], check=True)
+                wav, d = rap, _dur(rap)
+                print(f"Fala acelerada {fator:.2f}x pra caber: {d:.1f}s")
         ini = max(ini, fim_anterior + 0.25)
         if ini + d > dur_video - 0.1:
             ini = max(fim_anterior + 0.1, dur_video - d - 0.1)
         if ini < 0 or ini + d > dur_video + 0.05:
-            print(f"Fala não coube no vídeo, pulando: {wav}")
+            print(f"Fala não coube no vídeo ({d:.1f}s num vídeo de {dur_video:.1f}s), pulando: {wav}")
             continue
         ajustados.append((ini, wav))
         fim_anterior = ini + d

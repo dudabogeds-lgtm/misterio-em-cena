@@ -49,7 +49,7 @@ jobs:
           YOUTUBE_PRIVACY_STATUS: "public"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste; else python main.py; fi
+          if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste --force; else python main.py; fi
 
       - name: Guardar video de teste
         if: ${{ inputs.teste }}

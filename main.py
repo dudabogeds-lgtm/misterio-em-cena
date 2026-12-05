@@ -16,6 +16,7 @@ import subprocess
 import urllib.request
 from datetime import datetime
 import curadoria_ia
+import narracao_ia
 
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
@@ -1416,23 +1417,17 @@ def main():
     print(f"Subtítulo / Contexto: {subtitulo}")
     print(f"Tags: {tags}")
 
-    # 4. Geração de Introdução com Voz Neural Expressiva (Top/Natural)
-    intro_audio_path = "/tmp/intro_audio_thalita.mp3"
-    tem_intro = curadoria_ia.sintetizar_fala(textos_autorais["intro_fala"], intro_audio_path)
-    if tem_intro:
-        print(f"Introdução neural criada: '{textos_autorais['intro_fala']}'")
-    else:
-        print("Aviso: Falha ao gerar voz neural, prosseguindo com áudio 100% da piada.")
-        intro_audio_path = None
-
-    # 5. Edição Profissional: Intro Autoral + Piada com Áudio 100% Limpo e Requadrada
+    # 4. Edição Profissional: piada requadrada com faixa e gancho
     final_path = editar_video_shorts(
         raw_path,
         "/tmp/kwai_shorts.mp4",
         texto_principal=texto_principal,
         subtitulo=subtitulo,
-        intro_audio_path=intro_audio_path
     )
+
+    # 5. Narração original: o Gemini assiste o vídeo editado e comenta do começo ao fim,
+    #    sempre com a mesma voz e com falas que o canal nunca usou antes
+    final_path, falas_usadas = narracao_ia.narrar_video(final_path, historico)
 
     # 4. Thumbnail
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")
@@ -1448,8 +1443,11 @@ def main():
         "photo_id": pid,
         "youtube_id": video_id,
         "url": url_final,
-        "titulo": titulo
+        "titulo": titulo,
+        "falas": falas_usadas
     })
+    if falas_usadas:
+        historico.setdefault("falas_narracao", []).extend(falas_usadas)
     salvar_historico(historico)
     print(f"Rotina concluída com êxito! Vídeo no ar: {url_final}")
 

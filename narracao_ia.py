@@ -261,11 +261,14 @@ def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="as
         escolhida = random.choice(opcoes)
         dur = _dur(video_path)
         inicio = random.uniform(0, max(0.0, _dur(os.path.join(pasta, escolhida)) - min(dur, 25)))
+        # Bem baixinha (volume 0.05) e ainda abaixa sozinha quando o meme ou a narração têm som,
+        # pra nunca atrapalhar a graça do vídeo.
         filtro = (
-            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.12,"
+            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.05,"
             f"afade=t=in:st=0:d=0.6,afade=t=out:st={max(0.0, dur - 1.0):.2f}:d=1.0[mus];"
-            "[0:a]aresample=44100,aformat=channel_layouts=stereo[orig];"
-            "[orig][mus]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]"
+            "[0:a]aresample=44100,aformat=channel_layouts=stereo,asplit=2[orig][orig_sc];"
+            "[mus][orig_sc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=400[mus_duck];"
+            "[orig][mus_duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]"
         )
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
                         "-stream_loop", "-1", "-ss", f"{inicio:.2f}", "-i", os.path.join(pasta, escolhida),

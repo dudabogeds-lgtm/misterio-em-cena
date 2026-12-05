@@ -16,6 +16,7 @@ import subprocess
 import urllib.request
 from datetime import datetime
 import curadoria_ia
+import seguranca_ia
 import narracao_ia
 
 HISTORICO_ARQUIVO = "historico.json"
@@ -1283,6 +1284,35 @@ def main():
                 except Exception:
                     pass
             break  # Gemini fora do ar: não posta nada nesta rodada
+
+        # 3.2. Checagem anti-strike com o Gemini assistindo e escutando o vídeo inteiro
+        # Música com direitos, TV/novela/filme/esporte, conteúdo proibido, logos e marcas d'água.
+        decisao_seg, limpo_seg, motivo_seg = seguranca_ia.checar_e_limpar(cand_raw)
+        if decisao_seg == "erro":
+            print(f"PULANDO vídeo {pid}: checagem anti-strike indisponível ({motivo_seg}). Não posto sem checar.")
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            break
+        if decisao_seg == "descartar":
+            print(f"DESCARTE AUTOMÁTICO (anti-strike): Vídeo {pid}: {motivo_seg}")
+            if pid not in historico["postados_kwai"]:
+                historico["postados_kwai"].append(pid)
+            historico.setdefault("descartados_direitos", []).append({
+                "photo_id": pid, "motivo": motivo_seg, "timestamp": datetime.now().isoformat()})
+            historico["descartados_direitos"] = historico["descartados_direitos"][-200:]
+            salvar_historico(historico)
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            continue
+        if limpo_seg and limpo_seg != cand_raw:
+            print(f"Vídeo {pid} limpo pela checagem anti-strike: {motivo_seg}")
+            cand_raw = limpo_seg
 
         # 4. Auditoria de Direitos e Originalidade
         print("Iniciando auditoria preventiva de direitos e originalidade...")

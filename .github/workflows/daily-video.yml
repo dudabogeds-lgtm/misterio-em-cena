@@ -6,6 +6,11 @@ on:
     - cron: '0 15 * * *'  # 12:00 BRT
     - cron: '0 22 * * *'  # 19:00 BRT
   workflow_dispatch:
+    inputs:
+      teste:
+        description: 'Só gerar o vídeo pra conferir, sem publicar'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,10 +48,18 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY_STATUS: "public"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python main.py
+        run: |
+          if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste; else python main.py; fi
+
+      - name: Guardar video de teste
+        if: ${{ inputs.teste }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-teste
+          path: saida_teste/
 
       - name: Salvar historico no repositorio
-        if: always()
+        if: ${{ always() && !inputs.teste }}
         run: |
           git config --global user.name "Robo de Humor"
           git config --global user.email "bot@humor.com"

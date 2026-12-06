@@ -907,7 +907,11 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
         texto_principal = (faixa_ia or titulo_ia).upper()
         subtitulo = ""
     elif titulo_ia:
-        print("Título da IA parecido com um já usado; usando outra opção.")
+        print("Título da IA parecido com um já usado.")
+
+    # Sem título feito a partir do próprio vídeo, não posta (nada de título genérico)
+    if not titulo_escolhido:
+        return None
 
     # 2. Definição da faixa central e do título diferenciado
     if assunto_real:
@@ -1358,7 +1362,12 @@ def main():
     for pub in historico.get("publicados", []):
         if isinstance(pub, dict) and pub.get("titulo"):
             titulos_ant.append(pub.get("titulo"))
-    titulo, descricao, tags, texto_principal, subtitulo = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1, raw_path=raw_path, titulos_anteriores=titulos_ant)
+    metadados = gerar_metadados_humor(video_escolhido, len(historico["postados_kwai"]) + 1, raw_path=raw_path, titulos_anteriores=titulos_ant)
+    if metadados is None:
+        print(f"SEM TÍTULO DO VÍDEO: o Gemini não criou um título inédito sobre este vídeo, então NÃO vou postar. "
+              f"O vídeo {pid} não foi marcado como usado e será tentado de novo na próxima rodada.")
+        sys.exit(0)
+    titulo, descricao, tags, texto_principal, subtitulo = metadados
     print(f"Título: {titulo}")
     print(f"Texto Faixa Principal: {texto_principal}")
     print(f"Subtítulo / Contexto: {subtitulo}")

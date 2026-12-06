@@ -1375,6 +1375,13 @@ def main():
     # 5. Narração original: o Gemini assiste o vídeo editado e comenta do começo ao fim,
     #    sempre com a mesma voz e com falas que o canal nunca usou antes
     final_path, falas_usadas = narracao_ia.narrar_video(final_path, historico)
+    if not falas_usadas:
+        if args.teste:
+            print("AVISO (teste): narração falhou; o vídeo de teste vai sair SEM narração e NÃO seria publicado.")
+        else:
+            print("SEM NARRAÇÃO: a narração falhou, então NÃO vou postar este vídeo (sem narração não fica original). "
+                  f"O vídeo {pid} não foi marcado como usado e será tentado de novo na próxima rodada.")
+            sys.exit(0)
     final_path, musica_usada = narracao_ia.aplicar_musica(final_path, historico=historico)
     if musica_usada:
         historico.setdefault("musicas_usadas", []).append(musica_usada)

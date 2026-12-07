@@ -1237,9 +1237,14 @@ def main():
                 os.remove(cand_raw)
             continue
 
+        # Vídeos liberados manualmente pelo dono pulam só o filtro de criança (os outros filtros continuam)
+        liberado_manual = pid in historico.get("liberados_manual", [])
+        if liberado_manual:
+            print(f"Vídeo {pid} liberado manualmente pelo dono: pulando filtro de criança.")
+
         # 3. Filtro Visual e OCR de Crianças no Conteúdo do Vídeo
         print("Executando varredura visual e OCR contra presença de crianças no vídeo...")
-        tem_crianca_vis, motivo_vis = curadoria_ia.detectar_crianca_no_video(cand_raw)
+        tem_crianca_vis, motivo_vis = (False, "") if liberado_manual else curadoria_ia.detectar_crianca_no_video(cand_raw)
         if tem_crianca_vis:
             print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pois foi detectada criança na cena: {motivo_vis}")
             if pid not in historico["postados_kwai"]:
@@ -1264,7 +1269,7 @@ def main():
         except Exception as e_pc:
             print(f"Aviso ao recortar para o filtro de criança: {e_pc}. Checando o vídeo inteiro.")
             piada_check = cand_raw
-        status_g, motivo_g = curadoria_ia.detectar_crianca_com_gemini(piada_check)
+        status_g, motivo_g = ("ok", "liberado manualmente") if liberado_manual else curadoria_ia.detectar_crianca_com_gemini(piada_check)
         if status_g == "crianca":
             print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pelo Gemini (possível menor): {motivo_g}")
             if pid not in historico["postados_kwai"]:

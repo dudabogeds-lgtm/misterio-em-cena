@@ -1306,6 +1306,9 @@ def main():
                 except Exception:
                     pass
             break
+        if decisao_seg == "descartar" and pid in historico.get("liberados_direitos_manual", []):
+            print(f"Vídeo {pid} liberado manualmente pelo dono: ignorando descarte anti-strike ({motivo_seg}).")
+            decisao_seg = "ok"
         if decisao_seg == "descartar":
             print(f"DESCARTE AUTOMÁTICO (anti-strike): Vídeo {pid}: {motivo_seg}")
             if pid not in historico["postados_kwai"]:

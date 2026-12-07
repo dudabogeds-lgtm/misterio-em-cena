@@ -74,8 +74,7 @@
     "5242621554563653000",
     "5209126031067170000",
     "5202089157924964000",
-    "5197022605272619000",
-    "5195052282341517000"
+    "5197022605272619000"
   ],
   "uploads_youtube": [
     {
@@ -376,11 +375,9 @@
       "photo_id": "5202089157924964000",
       "motivo": "Gemini: Possível presença de menores de idade entre os espectadores na multidão ao longo da pista.",
       "timestamp": "2026-12-05T18:43:05.433556"
-    },
-    {
-      "photo_id": "5195052282341517000",
-      "motivo": "Gemini: A mão visível nos quadros pode pertencer a um adolescente (menor de 18 anos).",
-      "timestamp": "2026-12-06T22:13:31.481580"
     }
+  ],
+  "liberados_manual": [
+    "5195052282341517000"
   ]
 }

@@ -74,8 +74,7 @@
     "5242621554563653000",
     "5209126031067170000",
     "5202089157924964000",
-    "5197022605272619000",
-    "5195052282341517000"
+    "5197022605272619000"
   ],
   "uploads_youtube": [
     {
@@ -381,11 +380,8 @@
   "liberados_manual": [
     "5195052282341517000"
   ],
-  "descartados_direitos": [
-    {
-      "photo_id": "5195052282341517000",
-      "motivo": "TV/filme/novela/esporte: O vídeo utiliza trecho de programa de TV/talent show e o áudio é essencial para o humor do meme.",
-      "timestamp": "2026-12-07T11:48:19.956171"
-    }
+  "descartados_direitos": [],
+  "liberados_direitos_manual": [
+    "5195052282341517000"
   ]
 }

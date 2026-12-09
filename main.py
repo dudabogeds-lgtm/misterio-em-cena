@@ -1393,12 +1393,11 @@ def main():
     #    sempre com a mesma voz e com falas que o canal nunca usou antes
     final_path, falas_usadas = narracao_ia.narrar_video(final_path, historico)
     if not falas_usadas:
-        if args.teste:
-            print("AVISO (teste): narração falhou; o vídeo de teste vai sair SEM narração e NÃO seria publicado.")
-        else:
-            print("SEM NARRAÇÃO: a narração falhou, então NÃO vou postar este vídeo (sem narração não fica original). "
-                  f"O vídeo {pid} não foi marcado como usado e será tentado de novo na próxima rodada.")
-            sys.exit(0)
+        # Plano B: se a IA não funcionar (ex.: cota grátis do dia acabou), posta mesmo assim,
+        # sem narração, mas com a risada original reforçada e a música sumindo na hora dela.
+        print("SEM NARRAÇÃO: a IA não funcionou agora (provavelmente a cota grátis do dia acabou). "
+              "Vou postar o vídeo sem narração mesmo, com a risada original reforçada.")
+        final_path = narracao_ia.preparar_sem_narracao(final_path)
     # Loop: acaba logo depois do desfecho e emenda no gancho do começo (mais replays)
     final_path = narracao_ia.cortar_para_loop(final_path)
     final_path, musica_usada = narracao_ia.aplicar_musica(final_path, historico=historico)

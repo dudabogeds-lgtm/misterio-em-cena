@@ -74,7 +74,8 @@
     "5242621554563653000",
     "5209126031067170000",
     "5202089157924964000",
-    "5197022605272619000"
+    "5197022605272619000",
+    "5195052282341517000"
   ],
   "uploads_youtube": [
     {
@@ -358,6 +359,17 @@
       "youtube_id": "GvlVHbQPrJY",
       "url": "https://youtube.com/shorts/GvlVHbQPrJY",
       "titulo": "ELE MIROU NO AGUDO E DEU NISSO"
+    },
+    {
+      "photo_id": "5195052282341517000",
+      "youtube_id": "Vb4G9jQwQJ0",
+      "url": "https://youtube.com/shorts/Vb4G9jQwQJ0",
+      "titulo": "Mano a bateria virou um pião do nada 💀",
+      "falas": [
+        "O gênio da engenharia tentou montar um ventilador caseiro!",
+        "Presta atenção que ele vai ligar o motorzinho de novo...",
+        "A hélice tirou férias e a bateria incorporou o pião!"
+      ]
     }
   ],
   "descartados_crianca": [
@@ -383,5 +395,13 @@
   "descartados_direitos": [],
   "liberados_direitos_manual": [
     "5195052282341517000"
+  ],
+  "musicas_usadas": [
+    "musica_divertida_2.mp3"
+  ],
+  "falas_narracao": [
+    "O gênio da engenharia tentou montar um ventilador caseiro!",
+    "Presta atenção que ele vai ligar o motorzinho de novo...",
+    "A hélice tirou férias e a bateria incorporou o pião!"
   ]
 }

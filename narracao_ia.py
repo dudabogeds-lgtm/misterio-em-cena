@@ -357,6 +357,31 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
         return video_path, []
 
 
+def preparar_sem_narracao(video_path, out_path="/tmp/kwai_shorts_sem_narr.mp4"):
+    """Plano B quando a IA não funciona (cota grátis acabou, etc.): o vídeo vai SEM narração,
+    mas a risada original ainda é achada pelo som e ganha reforço de volume, e a música
+    some na hora da risada. Se algo falhar, devolve o vídeo como estava."""
+    global _ZONA_RISADA
+    try:
+        zona = detectar_momento_engracado(video_path, dica=_MOMENTO_GEMINI)
+        _ZONA_RISADA = zona
+        if not zona:
+            print("Sem narração e sem risada clara detectada: vídeo segue com o som original.")
+            return video_path
+        dur = _dur(video_path)
+        filtro = (f"aresample=44100,aformat=channel_layouts=stereo,"
+                  f"volume=2.5:enable='between(t,{zona[0]:.2f},{zona[1]:.2f})',alimiter=limit=0.98")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-af", filtro,
+                        "-map", "0:v", "-map", "0:a", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                        "-t", f"{dur:.3f}", out_path], check=True, timeout=300)
+        print(f"Sem narração: risada original em {zona[0]:.1f}s-{zona[1]:.1f}s ganhou reforço de volume.")
+        return out_path
+    except Exception as e:
+        print(f"Plano B sem narração falhou ({e}): vídeo segue como estava.")
+        return video_path
+
+
 def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="assets/musicas", historico=None):
     """Coloca uma música ORIGINAL do canal (feita por IA, sem direitos de terceiros) bem baixinha de fundo.
     Alterna as faixas para não repetir a mesma em seguida. Se falhar, devolve o vídeo sem música."""

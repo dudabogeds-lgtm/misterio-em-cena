@@ -17,6 +17,7 @@ VOZ_GEMINI = "Puck"  # voz fixa do canal (masculina, animada)
 MODELOS_TEXTO = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
 MODELOS_VOZ = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
 VOZ_RESERVA_EDGE = "pt-BR-AntonioNeural"
+_MOMENTO_GEMINI = None  # segundo do momento mais engraçado segundo o Gemini (pista pra achar a risada)
 
 
 def _dur(path):
@@ -89,7 +90,8 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
         "- Nunca fale em cima do momento mais engraçado, deixe ele respirar e comente logo depois.\n"
         "- Não invente nomes, não use palavrão pesado, não peça like nem inscrição.\n"
         "- NUNCA repita nem pareça com estas falas que o canal já usou: " + evitar + "\n"
-        "Responda só com JSON: {\"falas\": [{\"inicio\": segundos, \"fala\": \"...\"}]}"
+        "- Diga também em que segundo acontece o MOMENTO MAIS ENGRAÇADO (o clímax / a risada original do vídeo).\n"
+        "Responda só com JSON: {\"momento_engracado\": segundos, \"falas\": [{\"inicio\": segundos, \"fala\": \"...\"}]}"
     )
     corpo_base = {"contents": [{"parts": partes + [{"text": instrucao}]}]}
     for tentativa, temp in enumerate([0.9, 1.1, 1.3]):
@@ -108,6 +110,12 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
                 texto = texto.strip().strip("`").replace("json\n", "", 1)
                 dados = json.loads(texto)
                 itens = dados.get("falas", []) if isinstance(dados, dict) else dados
+                if isinstance(dados, dict):
+                    try:
+                        global _MOMENTO_GEMINI
+                        _MOMENTO_GEMINI = max(0.0, min(float(dados.get("momento_engracado")), dur))
+                    except Exception:
+                        pass
                 roteiro, usadas = [], list(anteriores_norm)
                 for it in itens:
                     fala = " ".join(str(it.get("fala", "")).split()).strip()
@@ -184,10 +192,79 @@ def falar_reserva(texto, out_wav):
         return False
 
 
-def mixar_narracao(video_path, clipes, out_path):
+def _energia_audio(video_path, passo=0.25):
+    """Volume (RMS) do áudio do vídeo a cada 'passo' segundos."""
+    import numpy as np
+    sr = 8000
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", video_path, "-vn", "-ac", "1",
+                                   "-ar", str(sr), "-f", "s16le", "-"], timeout=120)
+    a = np.frombuffer(raw, dtype=np.int16).astype(float)
+    w = int(sr * passo)
+    n = len(a) // w
+    if n == 0:
+        return np.zeros(0)
+    return np.sqrt((a[:n * w].reshape(n, w) ** 2).mean(axis=1))
+
+
+def detectar_momento_engracado(video_path, dica=None, inicio_min=2.0, passo=0.25):
+    """Acha o trecho da RISADA / clímax ORIGINAL do vídeo (o pico de som mais forte),
+    usando o segundo que o Gemini indicou como pista. Devolve (inicio, fim) ou None."""
+    try:
+        import numpy as np
+        e = _energia_audio(video_path, passo)
+        dur = len(e) * passo
+        if len(e) < 8:
+            return None
+        suave = np.convolve(e, np.ones(4) / 4, mode="same")  # média de 1s
+        i0 = min(int(inicio_min / passo), len(e) - 1)  # pula o gancho repetido do começo
+        if dica is not None and dica >= inicio_min:
+            c = int(dica / passo)
+            lo, hi = max(i0, c - 8), min(len(e), c + 9)  # procura 2s antes/depois da dica
+        else:
+            lo, hi = max(i0, int(len(e) * 0.3)), len(e)
+        if hi - lo < 2:
+            lo, hi = i0, len(e)
+        pico = lo + int(np.argmax(suave[lo:hi]))
+        base = float(np.median(suave[i0:])) if len(suave[i0:]) else 0.0
+        if suave[pico] < max(150.0, base * 1.3):
+            if dica is None:
+                return None
+            ini, fim = max(0.0, dica - 0.5), min(dur, dica + 2.5)
+            return ini, fim
+        limiar = base + (suave[pico] - base) * 0.45
+        a = pico
+        while a > i0 and suave[a - 1] >= limiar and (pico - a) * passo < 2.0:
+            a -= 1
+        b = pico
+        while b < len(e) - 1 and suave[b + 1] >= limiar and (b - pico) * passo < 3.5:
+            b += 1
+        ini = max(0.0, a * passo - 0.3)
+        fim = min(dur, (b + 1) * passo + 0.5)
+        if fim - ini < 1.5:
+            fim = min(dur, ini + 1.5)
+        return ini, fim
+    except Exception as ex:
+        print(f"Não consegui achar o momento da risada original: {ex}")
+        return None
+
+
+def mixar_narracao(video_path, clipes, out_path, zona_risada=None):
     """clipes: [(inicio, wav)]. Coloca as falas nos tempos certos, sem sobrepor,
-    e abaixa o som do vídeo só enquanto o narrador fala."""
+    abaixa um pouco o som do vídeo só enquanto o narrador fala e NUNCA fala por cima
+    da risada / clímax original (zona_risada), que ainda ganha um reforço de volume."""
     dur_video = _dur(video_path)
+    if zona_risada:
+        za, zb = zona_risada
+        movidos = []
+        for ini, wav in clipes:
+            d = _dur(wav)
+            if ini < zb and ini + d > za:  # cairia em cima da risada
+                if zb + 0.15 + d <= dur_video - 0.1:
+                    ini = zb + 0.15
+                elif za - 0.15 - d >= 0:
+                    ini = za - 0.15 - d
+            movidos.append((ini, wav))
+        clipes = sorted(movidos, key=lambda c: c[0])
     ajustados, fim_anterior = [], 0.0
     print(f"Duração do vídeo pra narrar: {dur_video:.1f}s")
     for idx, (ini, wav) in enumerate(clipes):
@@ -208,9 +285,15 @@ def mixar_narracao(video_path, clipes, out_path):
         if ini < 0 or ini + d > dur_video + 0.05:
             print(f"Fala não coube no vídeo ({d:.1f}s num vídeo de {dur_video:.1f}s), pulando: {wav}")
             continue
+        if zona_risada and ini < zona_risada[1] and ini + d > zona_risada[0]:
+            print(f"Fala pulada pra não cobrir a risada original ({zona_risada[0]:.1f}s-{zona_risada[1]:.1f}s): {wav}")
+            continue
         ajustados.append((ini, wav))
         fim_anterior = ini + d
     if not ajustados:
+        if zona_risada:
+            print("Nenhuma fala coube fora da risada; tentando sem proteger o trecho.")
+            return mixar_narracao(video_path, clipes, out_path, zona_risada=None)
         return None
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path]
     filtros = []
@@ -221,8 +304,11 @@ def mixar_narracao(video_path, clipes, out_path):
     rotulos = "".join(f"[n{i}]" for i in range(1, len(ajustados) + 1))
     filtros.append(f"{rotulos}amix=inputs={len(ajustados)}:duration=longest:normalize=0,apad[narr]")
     filtros.append("[narr]asplit=2[narr_mix][narr_sc]")
-    filtros.append("[0:a]aresample=44100,aformat=channel_layouts=stereo[orig]")
-    filtros.append("[orig][narr_sc]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=350[orig_duck]")
+    reforco = ""
+    if zona_risada:
+        reforco = f",volume=1.8:enable='between(t,{zona_risada[0]:.2f},{zona_risada[1]:.2f})'"
+    filtros.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo{reforco}[orig]")
+    filtros.append("[orig][narr_sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=300[orig_duck]")
     filtros.append("[orig_duck][narr_mix]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]")
     cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]",
             "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
@@ -251,7 +337,10 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
                 clipes.append((item["inicio"], wav, item["fala"]))
         if not clipes:
             return video_path, []
-        final = mixar_narracao(video_path, [(c[0], c[1]) for c in clipes], out_path)
+        zona = detectar_momento_engracado(video_path, dica=_MOMENTO_GEMINI)
+        if zona:
+            print(f"Risada/clímax original em {zona[0]:.1f}s-{zona[1]:.1f}s: narração não fala por cima e o som ganha reforço.")
+        final = mixar_narracao(video_path, [(c[0], c[1]) for c in clipes], out_path, zona_risada=zona)
         if not final:
             return video_path, []
         falas = [c[2] for c in clipes]
@@ -296,3 +385,20 @@ def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="as
     except Exception as e:
         print(f"Música de fundo falhou ({e}): vídeo segue sem música.")
         return video_path, None
+
+
+def normalizar_volume(video_path, out_path="/tmp/kwai_shorts_volume.mp4"):
+    """Deixa o volume final do Short no padrão do YouTube (-14 LUFS), pra risada e falas
+    ficarem bem audíveis no celular sem estourar. Se falhar, devolve o vídeo como estava."""
+    try:
+        dur = _dur(video_path)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
+                        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100",
+                        "-map", "0:v", "-map", "0:a", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                        "-t", f"{dur:.3f}", out_path], check=True, timeout=300)
+        print("Volume final ajustado pro padrão do YouTube (-14 LUFS).")
+        return out_path
+    except Exception as e:
+        print(f"Ajuste de volume falhou ({e}): vídeo segue como estava.")
+        return video_path

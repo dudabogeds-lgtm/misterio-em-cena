@@ -1403,6 +1403,8 @@ def main():
     if musica_usada:
         historico.setdefault("musicas_usadas", []).append(musica_usada)
         historico["musicas_usadas"] = historico["musicas_usadas"][-20:]
+    # Volume final no padrão do YouTube: risada original e falas bem audíveis
+    final_path = narracao_ia.normalizar_volume(final_path)
 
     # 4. Thumbnail
     thumb_path = extrair_thumbnail(final_path, "/tmp/thumb_humor.jpg")

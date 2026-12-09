@@ -18,7 +18,8 @@ MODELOS_TEXTO = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
 MODELOS_VOZ = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
 VOZ_RESERVA_EDGE = "pt-BR-AntonioNeural"
 _ZONA_RISADA = None  # (inicio, fim) da risada original, usado pra cortar a música antes da piada
-_MOMENTO_GEMINI = None  # segundo do momento mais engraçado segundo o Gemini (pista pra achar a risada)
+_MOMENTO_GEMINI = None
+_FIM_ULTIMA_FALA = None  # segundo em que o narrador termina a última fala  # segundo do momento mais engraçado segundo o Gemini (pista pra achar a risada)
 
 
 def _dur(path):
@@ -302,6 +303,8 @@ def mixar_narracao(video_path, clipes, out_path, zona_risada=None):
         cmd += ["-i", wav]
         ms = int(ini * 1000)
         filtros.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,volume=2.2,adelay={ms}|{ms}[n{i}]")
+    global _FIM_ULTIMA_FALA
+    _FIM_ULTIMA_FALA = max(ini + _dur(wav) for ini, wav in ajustados)
     rotulos = "".join(f"[n{i}]" for i in range(1, len(ajustados) + 1))
     filtros.append(f"{rotulos}amix=inputs={len(ajustados)}:duration=longest:normalize=0,apad[narr]")
     filtros.append("[narr]asplit=2[narr_mix][narr_sc]")
@@ -379,7 +382,7 @@ def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="as
             corte = f"volume=0:enable='between(t,{max(0.0, za - 0.4):.2f},{zb:.2f})',"
         filtro = (
             f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.05,{corte}"
-            f"afade=t=in:st=0:d=0.6,afade=t=out:st={max(0.0, dur - 1.0):.2f}:d=1.0[mus];"
+            f"afade=t=in:st=0:d=0.3,afade=t=out:st={max(0.0, dur - 0.3):.2f}:d=0.3[mus];"
             "[0:a]aresample=44100,aformat=channel_layouts=stereo,asplit=2[orig][orig_sc];"
             "[mus][orig_sc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=400[mus_duck];"
             "[orig][mus_duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]"
@@ -410,4 +413,29 @@ def normalizar_volume(video_path, out_path="/tmp/kwai_shorts_volume.mp4"):
         return out_path
     except Exception as e:
         print(f"Ajuste de volume falhou ({e}): vídeo segue como estava.")
+        return video_path
+
+
+def cortar_para_loop(video_path, out_path="/tmp/kwai_shorts_loop.mp4", dur_minima=8.0):
+    """Padrão dos Shorts que viralizam: o vídeo acaba logo depois do desfecho (risada + última fala),
+    sem tempo morto no final, e emenda direto no gancho do começo, fazendo a pessoa assistir de novo.
+    Nunca corta fala nem risada. Se algo falhar, devolve o vídeo como estava."""
+    try:
+        dur = _dur(video_path)
+        fins = [f for f in [(_ZONA_RISADA or (None, None))[1], _FIM_ULTIMA_FALA] if f]
+        if not fins:
+            return video_path
+        corte = max(max(fins) + 0.4, dur_minima)
+        if corte >= dur - 0.8:
+            print("Final já está enxuto, não precisa cortar pro loop.")
+            return video_path
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-t", f"{corte:.3f}",
+                        "-af", f"afade=t=out:st={max(0.0, corte - 0.15):.3f}:d=0.15",
+                        "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", out_path],
+                       check=True, timeout=300)
+        print(f"Loop: cortei o tempo morto do final ({dur:.1f}s -> {corte:.1f}s), o vídeo emenda direto no gancho.")
+        return out_path
+    except Exception as e:
+        print(f"Corte pro loop falhou ({e}): vídeo segue inteiro.")
         return video_path

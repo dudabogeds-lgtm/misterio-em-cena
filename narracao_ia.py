@@ -17,6 +17,7 @@ VOZ_GEMINI = "Puck"  # voz fixa do canal (masculina, animada)
 MODELOS_TEXTO = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
 MODELOS_VOZ = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
 VOZ_RESERVA_EDGE = "pt-BR-AntonioNeural"
+_ZONA_RISADA = None  # (inicio, fim) da risada original, usado pra cortar a música antes da piada
 _MOMENTO_GEMINI = None  # segundo do momento mais engraçado segundo o Gemini (pista pra achar a risada)
 
 
@@ -306,7 +307,7 @@ def mixar_narracao(video_path, clipes, out_path, zona_risada=None):
     filtros.append("[narr]asplit=2[narr_mix][narr_sc]")
     reforco = ""
     if zona_risada:
-        reforco = f",volume=1.8:enable='between(t,{zona_risada[0]:.2f},{zona_risada[1]:.2f})'"
+        reforco = f",volume=2.5:enable='between(t,{zona_risada[0]:.2f},{zona_risada[1]:.2f})'"
     filtros.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo{reforco}[orig]")
     filtros.append("[orig][narr_sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=300[orig_duck]")
     filtros.append("[orig_duck][narr_mix]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]")
@@ -338,6 +339,8 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
         if not clipes:
             return video_path, []
         zona = detectar_momento_engracado(video_path, dica=_MOMENTO_GEMINI)
+        global _ZONA_RISADA
+        _ZONA_RISADA = zona
         if zona:
             print(f"Risada/clímax original em {zona[0]:.1f}s-{zona[1]:.1f}s: narração não fala por cima e o som ganha reforço.")
         final = mixar_narracao(video_path, [(c[0], c[1]) for c in clipes], out_path, zona_risada=zona)
@@ -368,8 +371,14 @@ def aplicar_musica(video_path, out_path="/tmp/kwai_shorts_musica.mp4", pasta="as
         inicio = random.uniform(0, max(0.0, _dur(os.path.join(pasta, escolhida)) - min(dur, 25)))
         # Bem baixinha (volume 0.05) e ainda abaixa sozinha quando o meme ou a narração têm som,
         # pra nunca atrapalhar a graça do vídeo.
+        # Padrão dos canais de meme: a música SOME um instante antes da piada e durante a risada,
+        # pra risada original "estourar" sozinha. Depois volta.
+        corte = ""
+        if _ZONA_RISADA:
+            za, zb = _ZONA_RISADA
+            corte = f"volume=0:enable='between(t,{max(0.0, za - 0.4):.2f},{zb:.2f})',"
         filtro = (
-            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.05,"
+            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.05,{corte}"
             f"afade=t=in:st=0:d=0.6,afade=t=out:st={max(0.0, dur - 1.0):.2f}:d=1.0[mus];"
             "[0:a]aresample=44100,aformat=channel_layouts=stereo,asplit=2[orig][orig_sc];"
             "[mus][orig_sc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=400[mus_duck];"

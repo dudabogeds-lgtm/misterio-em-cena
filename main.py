@@ -1399,6 +1399,8 @@ def main():
             print("SEM NARRAÇÃO: a narração falhou, então NÃO vou postar este vídeo (sem narração não fica original). "
                   f"O vídeo {pid} não foi marcado como usado e será tentado de novo na próxima rodada.")
             sys.exit(0)
+    # Loop: acaba logo depois do desfecho e emenda no gancho do começo (mais replays)
+    final_path = narracao_ia.cortar_para_loop(final_path)
     final_path, musica_usada = narracao_ia.aplicar_musica(final_path, historico=historico)
     if musica_usada:
         historico.setdefault("musicas_usadas", []).append(musica_usada)

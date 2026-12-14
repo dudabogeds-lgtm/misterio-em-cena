@@ -75,7 +75,8 @@
     "5209126031067170000",
     "5202089157924964000",
     "5197022605272619000",
-    "5195052282341517000"
+    "5195052282341517000",
+    "5247125151938435000"
   ],
   "uploads_youtube": [
     {
@@ -370,6 +371,18 @@
         "Presta atenção que ele vai ligar o motorzinho de novo...",
         "A hélice tirou férias e a bateria incorporou o pião!"
       ]
+    },
+    {
+      "photo_id": "5247125151938435000",
+      "youtube_id": "XOz0BdG8vcs",
+      "url": "https://youtube.com/shorts/XOz0BdG8vcs",
+      "titulo": "Mano o treino de futebol dos presidentes 🤣",
+      "falas": [
+        "O treino de agilidade presidencial prometia muita elegância e postura!",
+        "Olha a concentração do atleta fazendo os saltos no gramado!",
+        "Aí jogaram a bola pra testar o reflexo de milhões...",
+        "Tomou uma bolada na cara e o técnico ainda comemorou!"
+      ]
     }
   ],
   "descartados_crianca": [
@@ -397,11 +410,16 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",
     "Presta atenção que ele vai ligar o motorzinho de novo...",
-    "A hélice tirou férias e a bateria incorporou o pião!"
+    "A hélice tirou férias e a bateria incorporou o pião!",
+    "O treino de agilidade presidencial prometia muita elegância e postura!",
+    "Olha a concentração do atleta fazendo os saltos no gramado!",
+    "Aí jogaram a bola pra testar o reflexo de milhões...",
+    "Tomou uma bolada na cara e o técnico ainda comemorou!"
   ]
 }

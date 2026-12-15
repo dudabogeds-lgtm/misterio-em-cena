@@ -77,7 +77,8 @@
     "5197022605272619000",
     "5195052282341517000",
     "5247125151938435000",
-    "5208000130579987000"
+    "5208000130579987000",
+    "5204903904431836000"
   ],
   "uploads_youtube": [
     {
@@ -411,7 +412,13 @@
   "liberados_manual": [
     "5195052282341517000"
   ],
-  "descartados_direitos": [],
+  "descartados_direitos": [
+    {
+      "photo_id": "5204903904431836000",
+      "motivo": "música com direitos (Aproveita - Clayton & Romário) e a graça depende do som",
+      "timestamp": "2026-12-15T11:50:13.733963"
+    }
+  ],
   "liberados_direitos_manual": [
     "5195052282341517000"
   ],

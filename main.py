@@ -22,7 +22,7 @@ import narracao_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
-KWAI_PERFIS_POOL = ["somemes08"]  # só o perfil do dono: não pegar vídeos de outras contas
+KWAI_PERFIS_POOL = ["somemes08", "nandoluquinhaoficial"]  # só os perfis do dono: não pegar vídeos de outras contas
 
 # ==========================================
 # GESTÃO DE HISTÓRICO

@@ -22,8 +22,9 @@ import narracao_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
-JANELA_NOVOS_HORAS = 6  # vídeo "novo" = postado no Kwai nas últimas 6h
-LIMITE_POSTS_DIA = 6  # cota diária de envio da API do YouTube (~6 uploads)
+JANELA_NOVOS_HORAS = 12  # vídeo "novo" = postado no Kwai nas últimas 12h
+LIMITE_POSTS_DIA = 3  # no máximo 3 Shorts por dia, sem rajada
+INTERVALO_MIN_HORAS = 3  # espera pelo menos 3h entre um Short e outro
 KWAI_PERFIS_POOL = ["somemes08", "nandoluquinhaoficial"]  # só os perfis do dono: não pegar vídeos de outras contas
 
 # ==========================================
@@ -811,11 +812,12 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
         instrucao = (
             "Você é editor de um canal brasileiro de memes no YouTube Shorts. Assista este vídeo engraçado "
             "e escreva em português do Brasil, do jeito que o brasileiro fala na internet:\n"
-            "1) 'titulo': até 45 caracteres, escrito como um COMENTÁRIO de amigo mandando o vídeo no grupo, "
-            "contando de forma engraçada o que ACONTECE neste vídeo. Pode começar com 'Esse', 'Ele', 'Mano' ou 'Quando'. "
-            "Termine com UM emoji que combine (😂 🤣 💀 😭 😅). Exemplos de estilo: 'Esse porco virou Uber e deu ruim 💀', "
-            "'Ele achou que ninguém tava vendo 😭'. Específico deste vídeo, nada genérico como 'tente não rir'. "
-            "Sem pergunta, sem hashtag, sem caixa alta no título inteiro.\n"
+            "1) 'titulo': de 12 a 35 caracteres, no estilo dos Shorts que mais viralizaram neste canal: a PIADA do vídeo "
+            "dita de forma direta e curta, como manchete engraçada. Exemplos reais que bombaram: 'Vacilou, tomou 😂', "
+            "'BRASILEIRO NÃO TEM LIMITE 😂', 'Homem de Ferro com dengue 😂', 'Nunca comemore antes do tempo 🤣'. "
+            "Pode ser caixa alta se for frase curta de impacto. NUNCA comece com 'Mano', 'Esse', 'Ele' ou 'Quando'. "
+            "Termine com UM emoji, variando (😂 🤣 💀 😭 😅). Específico deste vídeo, nada genérico como 'tente não rir'. "
+            "Sem pergunta, sem hashtag.\n"
             "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa do vídeo. "
             "Sem emoji.\n"
             "3) 'descricao': 2 frases curtas e engraçadas contando o que acontece NESTE vídeo (o que as pessoas fazem e falam), "
@@ -1234,6 +1236,15 @@ def main():
     if not args.teste:
         hoje = datetime.now().strftime("%Y-%m-%d")
         feitos_hoje = sum(1 for u in historico.get("uploads_youtube", []) if str(u.get("data", "")).startswith(hoje))
+        ultimos = [u.get("data") for u in historico.get("uploads_youtube", []) if u.get("data")]
+        if ultimos:
+            try:
+                horas = (datetime.now() - datetime.fromisoformat(max(ultimos))).total_seconds() / 3600
+                if horas < INTERVALO_MIN_HORAS:
+                    print(f"Último Short foi há {horas:.1f}h (mínimo {INTERVALO_MIN_HORAS}h entre posts). Espera a próxima checagem.")
+                    sys.exit(0)
+            except Exception:
+                pass
         if feitos_hoje >= LIMITE_POSTS_DIA:
             print(f"Já foram {feitos_hoje} Shorts hoje (limite {LIMITE_POSTS_DIA}, cota do YouTube). Fica pro próximo dia.")
             sys.exit(0)

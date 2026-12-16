@@ -79,7 +79,8 @@
     "5247125151938435000",
     "5208000130579987000",
     "5204903904431836000",
-    "5209970453118028000"
+    "5209970453118028000",
+    "5253036125235165000"
   ],
   "uploads_youtube": [
     {
@@ -415,6 +416,11 @@
       "photo_id": "5208000130579987000",
       "motivo": "Gemini: Há uma pessoa distante no fundo da estrada cuja idade não pode ser confirmada.",
       "timestamp": "2026-12-14T10:00:52.839033"
+    },
+    {
+      "photo_id": "5253036125235165000",
+      "motivo": "Gemini: Pessoa visível de costas na parte inferior do segundo quadro que pode ser menor de idade.",
+      "timestamp": "2026-12-16T15:03:54.557331"
     }
   ],
   "liberados_manual": [

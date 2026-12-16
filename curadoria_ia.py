@@ -256,6 +256,18 @@ def detectar_crianca_no_video(video_path):
 # ==========================================
 MODELOS_GEMINI = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
 
+# Economia de cota: quando o Google responde 429 (cota acabou) pra um modelo,
+# ele entra aqui e o robô não pede mais pra ele nesta rodada (cada pedido gasta cota).
+MODELOS_ESGOTADOS = set()
+
+def marcar_se_esgotado(modelo, status_code):
+    if status_code == 429:
+        MODELOS_ESGOTADOS.add(modelo)
+        print(f"Cota do Gemini ({modelo}) acabou: não peço mais pra esse modelo nesta rodada.")
+
+def modelos_disponiveis(lista=None):
+    return [m for m in (lista or MODELOS_GEMINI) if m not in MODELOS_ESGOTADOS]
+
 def detectar_crianca_com_gemini(video_path, n_quadros=8):
     """
     Pergunta ao Gemini se aparece alguém que pode ser menor de idade em qualquer quadro.

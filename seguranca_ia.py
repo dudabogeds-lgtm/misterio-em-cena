@@ -39,7 +39,7 @@ PROMPT = (
     " \"motivo\": \"frase curta explicando\",\n"
     " \"menor_de_idade\": true/false (aparece alguma pessoa que é ou pode ser menor de 18 anos: bebê, criança, pré-adolescente ou adolescente, mesmo de costas, de longe, pequena no fundo ou parcialmente visível. NA DÚVIDA, true),\n"
     " \"motivo_menor\": \"frase curta\",\n"
-    " \"titulo\": \"até 45 caracteres, escrito como um COMENTÁRIO de amigo mandando o vídeo no grupo, contando de forma engraçada o que ACONTECE neste vídeo. Pode começar com Esse, Ele, Mano ou Quando. Termine com UM emoji (😂 🤣 💀 😭 😅). Ex.: Esse porco virou Uber e deu ruim 💀. Específico deste vídeo, nada genérico como tente não rir. Sem pergunta, sem hashtag, sem caixa alta no título inteiro\",\n"
+    " \"titulo\": \"de 12 a 35 caracteres, no estilo dos Shorts que mais viralizaram neste canal: a PIADA do vídeo dita de forma direta e curta, como manchete engraçada (ex.: Vacilou, tomou 😂 | BRASILEIRO NÃO TEM LIMITE 😂 | Homem de Ferro com dengue 😂 | Nunca comemore antes do tempo 🤣). Pode ser em caixa alta se for frase curta de impacto. NUNCA comece com Mano, Esse, Ele ou Quando. Termine com UM emoji, variando (😂 🤣 💀 😭 😅). Específico deste vídeo, nada genérico como tente não rir. Sem pergunta, sem hashtag\",\n"
     " \"faixa\": \"comentário bem curto e engraçado sobre a cena, até 26 caracteres, sem emoji\",\n"
     " \"descricao\": \"2 frases curtas e engraçadas contando o que acontece NESTE vídeo, sem hashtag\",\n"
     " \"tags\": [5 palavras-chave curtas sobre o assunto DESTE vídeo]\n"

@@ -19,7 +19,12 @@ import base64
 import subprocess
 import time
 
+import curadoria_ia
 from curadoria_ia import MODELOS_GEMINI
+
+# Resposta completa do último vídeo analisado (criança, título, descrição, tags),
+# pra o resto do robô NÃO precisar pedir de novo pro Gemini.
+ULTIMA_ANALISE = {}
 
 PROMPT = (
     "Você é o revisor de direitos autorais e diretrizes de um canal de memes no YouTube Shorts. "
@@ -31,8 +36,15 @@ PROMPT = (
     " \"tv_filme_novela_esporte\": true/false (é gravação ou trecho de TV, novela, filme, série, desenho oficial, jogo de futebol/esporte transmitido, show, reality ou streaming),\n"
     " \"conteudo_proibido\": true/false (violência real, sangue, ferimento grave, acidente sério, nudez ou sexual, armas, drogas, discurso de ódio, crueldade com animais),\n"
     " \"marcas_para_borrar\": [ {\"box_2d\": [ymin, xmin, ymax, xmax] em escala 0-1000, \"o_que\": \"logo da emissora / marca d'água do TikTok / @ de outro canal\"} ] (só logos, marcas d'água e @ de outros perfis fixos num canto; lista vazia se não tiver),\n"
-    " \"motivo\": \"frase curta explicando\"\n"
-    "}"
+    " \"motivo\": \"frase curta explicando\",\n"
+    " \"menor_de_idade\": true/false (aparece alguma pessoa que é ou pode ser menor de 18 anos: bebê, criança, pré-adolescente ou adolescente, mesmo de costas, de longe, pequena no fundo ou parcialmente visível. NA DÚVIDA, true),\n"
+    " \"motivo_menor\": \"frase curta\",\n"
+    " \"titulo\": \"até 45 caracteres, escrito como um COMENTÁRIO de amigo mandando o vídeo no grupo, contando de forma engraçada o que ACONTECE neste vídeo. Pode começar com Esse, Ele, Mano ou Quando. Termine com UM emoji (😂 🤣 💀 😭 😅). Ex.: Esse porco virou Uber e deu ruim 💀. Específico deste vídeo, nada genérico como tente não rir. Sem pergunta, sem hashtag, sem caixa alta no título inteiro\",\n"
+    " \"faixa\": \"comentário bem curto e engraçado sobre a cena, até 26 caracteres, sem emoji\",\n"
+    " \"descricao\": \"2 frases curtas e engraçadas contando o que acontece NESTE vídeo, sem hashtag\",\n"
+    " \"tags\": [5 palavras-chave curtas sobre o assunto DESTE vídeo]\n"
+    "}\n"
+    "Título, faixa e descrição em português do Brasil, do jeito que o brasileiro fala na internet. Não invente nomes de pessoas."
 )
 
 
@@ -48,30 +60,37 @@ def _video_leve(video_path, out="/tmp/seg_check.mp4"):
     return out
 
 
-def analisar_video(video_path):
-    """Devolve (status, dados). status: 'ok', 'erro'."""
+def analisar_video(video_path, titulos_anteriores=None):
+    """Devolve (status, dados). status: 'ok', 'erro'.
+    UM pedido só ao Gemini: direitos, conteúdo proibido, criança, título, faixa, descrição e tags."""
+    ULTIMA_ANALISE.clear()
     chave = os.getenv("GEMINI_API_KEY", "").strip()
     if not chave:
         return "erro", {"motivo": "GEMINI_API_KEY não configurada"}
     try:
         import requests
+        evitar = "; ".join([t for t in (titulos_anteriores or [])[-40:] if t]) or "nenhum"
         leve = _video_leve(video_path)
         with open(leve, "rb") as f:
             dados_video = base64.b64encode(f.read()).decode()
         corpo = {"contents": [{"parts": [
                     {"inline_data": {"mime_type": "video/mp4", "data": dados_video}},
-                    {"text": PROMPT}]}],
-                 "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+                    {"text": PROMPT + "\nNão repita nem pareça com estes títulos já usados: " + evitar}]}],
+                 "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"}}
         for rodada in range(3):
+            if not curadoria_ia.modelos_disponiveis():
+                print("Cota do Gemini acabou em todos os modelos: paro de tentar nesta rodada.")
+                break
             if rodada:
                 print(f"Checagem anti-strike: Gemini ocupado, tentando de novo em {30*rodada}s...")
                 time.sleep(30 * rodada)
-            for modelo in MODELOS_GEMINI:
+            for modelo in curadoria_ia.modelos_disponiveis():
                 try:
                     resp = requests.post(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
                         headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
                         json=corpo, timeout=90)
+                    curadoria_ia.marcar_se_esgotado(modelo, resp.status_code)
                     if resp.status_code != 200:
                         print(f"Anti-strike Gemini ({modelo}) respondeu {resp.status_code}: {resp.text[:200]}")
                         continue
@@ -80,7 +99,9 @@ def analisar_video(video_path):
                     d = json.loads(texto)
                     if isinstance(d, list) and d:
                         d = d[0]
-                    print(f"Anti-strike Gemini ({modelo}): {json.dumps(d, ensure_ascii=False)[:400]}")
+                    print(f"Anti-strike Gemini ({modelo}): {json.dumps(d, ensure_ascii=False)[:600]}")
+                    if isinstance(d, dict):
+                        ULTIMA_ANALISE.update(d)
                     return "ok", d
                 except Exception as e:
                     print(f"Anti-strike Gemini ({modelo}) falhou: {e}")
@@ -128,17 +149,21 @@ def _borrar_e_silenciar(video_path, out_path, caixas, tirar_som):
     return out_path
 
 
-def checar_e_limpar(video_path, out_path="/tmp/kwai_limpo.mp4"):
+def checar_e_limpar(video_path, out_path="/tmp/kwai_limpo.mp4", titulos_anteriores=None, ignorar_crianca=False):
     """
     Devolve (decisao, caminho, motivo):
       decisao = 'postar'   -> caminho é o vídeo seguro (pode ter sido borrado/silenciado)
                 'descartar'-> não posta este vídeo nunca
+                'crianca'  -> possível menor de idade: não posta este vídeo nunca
                 'erro'     -> Gemini fora do ar, não posta nada agora
     """
-    status, d = analisar_video(video_path)
+    status, d = analisar_video(video_path, titulos_anteriores)
     if status != "ok":
         return "erro", None, d.get("motivo", "erro")
     motivo = str(d.get("motivo", ""))[:200]
+    if not ignorar_crianca and (d.get("menor_de_idade") is None or _sim(d.get("menor_de_idade"))):
+        # Na dúvida (ou se o Gemini não respondeu esse campo) trata como criança
+        return "crianca", None, f"Gemini: {str(d.get('motivo_menor', 'possível menor'))[:150]}"
     if _sim(d.get("tv_filme_novela_esporte")):
         return "descartar", None, f"TV/filme/novela/esporte: {motivo}"
     if _sim(d.get("conteudo_proibido")):

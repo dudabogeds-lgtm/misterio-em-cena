@@ -19,6 +19,7 @@ MODELOS_VOZ = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2
 VOZ_RESERVA_EDGE = "pt-BR-AntonioNeural"
 _ZONA_RISADA = None  # (inicio, fim) da risada original, usado pra cortar a música antes da piada
 _MOMENTO_GEMINI = None
+_FALAS_ORIGINAIS = []  # trechos [(ini, fim)] em que alguém fala/grita/ri no vídeo original (o narrador nunca entra neles)
 _FIM_ULTIMA_FALA = None  # segundo em que o narrador termina a última fala  # segundo do momento mais engraçado segundo o Gemini (pista pra achar a risada)
 
 
@@ -90,10 +91,12 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
         "- Tudo ESPECÍFICO deste vídeo (nada genérico como 'olha isso' ou 'tente não rir').\n"
         "- Curtas: no máximo 12 palavras cada, para caber sem atrapalhar o som do vídeo.\n"
         "- Nunca fale em cima do momento mais engraçado, deixe ele respirar e comente logo depois.\n"
+        "- NUNCA fale por cima das falas, gritos ou risadas das pessoas do vídeo: coloque cada fala sua só nos momentos em que ninguém do vídeo está falando.\n"
+        "- Liste também TODOS os trechos em que alguém do vídeo fala, grita, canta ou ri (com início e fim em segundos).\n"
         "- Não invente nomes, não use palavrão pesado, não peça like nem inscrição.\n"
         "- NUNCA repita nem pareça com estas falas que o canal já usou: " + evitar + "\n"
         "- Diga também em que segundo acontece o MOMENTO MAIS ENGRAÇADO (o clímax / a risada original do vídeo).\n"
-        "Responda só com JSON: {\"momento_engracado\": segundos, \"falas\": [{\"inicio\": segundos, \"fala\": \"...\"}]}"
+        "Responda só com JSON: {\"momento_engracado\": segundos, \"falas_originais\": [{\"inicio\": segundos, \"fim\": segundos}], \"falas\": [{\"inicio\": segundos, \"fala\": \"...\"}]}"
     )
     corpo_base = {"contents": [{"parts": partes + [{"text": instrucao}]}]}
     for tentativa, temp in enumerate([0.9, 1.1, 1.3]):
@@ -118,6 +121,16 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
                         _MOMENTO_GEMINI = max(0.0, min(float(dados.get("momento_engracado")), dur))
                     except Exception:
                         pass
+                    global _FALAS_ORIGINAIS
+                    _FALAS_ORIGINAIS = []
+                    for z in dados.get("falas_originais", []) or []:
+                        try:
+                            zi, zf = float(z.get("inicio")), float(z.get("fim"))
+                            if zf > zi:
+                                _FALAS_ORIGINAIS.append((max(0.0, zi - 0.2), min(dur, zf + 0.3)))
+                        except Exception:
+                            continue
+                    print(f"Trechos com fala/risada original (narrador não entra): {_FALAS_ORIGINAIS}")
                 roteiro, usadas = [], list(anteriores_norm)
                 for it in itens:
                     fala = " ".join(str(it.get("fala", "")).split()).strip()
@@ -250,53 +263,89 @@ def detectar_momento_engracado(video_path, dica=None, inicio_min=2.0, passo=0.25
         return None
 
 
-def mixar_narracao(video_path, clipes, out_path, zona_risada=None):
-    """clipes: [(inicio, wav)]. Coloca as falas nos tempos certos, sem sobrepor,
-    abaixa um pouco o som do vídeo só enquanto o narrador fala e NUNCA fala por cima
-    da risada / clímax original (zona_risada), que ainda ganha um reforço de volume."""
+def _juntar_zonas(zonas):
+    zonas = sorted((a, b) for a, b in zonas if b > a)
+    out = []
+    for a, b in zonas:
+        if out and a <= out[-1][1] + 0.1:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def _espacos_livres(dur_video, zonas):
+    """Trechos em que ninguém do vídeo fala nem ri (onde o narrador pode entrar)."""
+    livres, t = [], 0.0
+    for a, b in _juntar_zonas(zonas):
+        if a > t:
+            livres.append((t, a))
+        t = max(t, b)
+    if t < dur_video - 0.1:
+        livres.append((t, dur_video - 0.1))
+    return livres
+
+
+def mixar_narracao(video_path, clipes, out_path, zona_risada=None, zonas_fala=None):
+    """clipes: [(inicio, wav)]. O narrador SÓ fala nos silêncios do vídeo original:
+    nunca por cima das falas, gritos ou risadas das pessoas do vídeo (zonas_fala) nem do
+    clímax (zona_risada). O som original não é abaixado. Fala que não cabe num silêncio é pulada."""
     dur_video = _dur(video_path)
-    if zona_risada:
-        za, zb = zona_risada
-        movidos = []
-        for ini, wav in clipes:
-            d = _dur(wav)
-            if ini < zb and ini + d > za:  # cairia em cima da risada
-                if zb + 0.15 + d <= dur_video - 0.1:
-                    ini = zb + 0.15
-                elif za - 0.15 - d >= 0:
-                    ini = za - 0.15 - d
-            movidos.append((ini, wav))
-        clipes = sorted(movidos, key=lambda c: c[0])
-    ajustados, fim_anterior = [], 0.0
     print(f"Duração do vídeo pra narrar: {dur_video:.1f}s")
-    for idx, (ini, wav) in enumerate(clipes):
+    zonas = list(zonas_fala or [])
+    if zona_risada:
+        zonas.append(tuple(zona_risada))
+    livres = _espacos_livres(dur_video, zonas)
+    print(f"Silêncios livres pro narrador: {[(round(a, 1), round(b, 1)) for a, b in livres]}")
+    ocupados = []  # trechos já usados por outras falas do narrador
+    ajustados = []
+    for ini_desejado, wav in sorted(clipes, key=lambda c: c[0]):
         d = _dur(wav)
-        # espaço até a próxima fala (ou até o fim do vídeo)
-        prox = clipes[idx + 1][0] if idx + 1 < len(clipes) else dur_video - 0.1
-        espaco = max(0.5, max(prox, ini + 0.5) - max(ini, fim_anterior + 0.25))
-        if d > espaco and d > 0:
-            fator = min(1.45, d / espaco)
-            if fator > 1.02:
-                rap = wav.replace(".wav", "_rap.wav")
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", f"atempo={fator:.3f}", rap], check=True)
-                wav, d = rap, _dur(rap)
-                print(f"Fala acelerada {fator:.2f}x pra caber: {d:.1f}s")
-        ini = max(ini, fim_anterior + 0.25)
-        if ini + d > dur_video - 0.1:
-            ini = max(fim_anterior + 0.1, dur_video - d - 0.1)
-        if ini < 0 or ini + d > dur_video + 0.05:
-            print(f"Fala não coube no vídeo ({d:.1f}s num vídeo de {dur_video:.1f}s), pulando: {wav}")
+        if d <= 0:
             continue
-        if zona_risada and ini < zona_risada[1] and ini + d > zona_risada[0]:
-            print(f"Fala pulada pra não cobrir a risada original ({zona_risada[0]:.1f}s-{zona_risada[1]:.1f}s): {wav}")
+        melhor = None
+        for a, b in livres:
+            # tira do silêncio o que outras falas do narrador já usaram
+            pedacos = [(a, b)]
+            for oa, ob in ocupados:
+                novos = []
+                for pa, pb in pedacos:
+                    if ob <= pa or oa >= pb:
+                        novos.append((pa, pb))
+                    else:
+                        if oa > pa:
+                            novos.append((pa, oa))
+                        if ob < pb:
+                            novos.append((ob, pb))
+                pedacos = novos
+            for pa, pb in pedacos:
+                pa2, pb2 = pa + 0.15, pb - 0.15
+                espaco = pb2 - pa2
+                if espaco < 0.6:
+                    continue
+                fator = d / espaco if d > espaco else 1.0
+                if fator > 1.35:
+                    continue
+                d_final = d / fator
+                ini = min(max(ini_desejado, pa2), pb2 - d_final)
+                distancia = abs(ini - ini_desejado)
+                if melhor is None or distancia < melhor[0]:
+                    melhor = (distancia, ini, fator, d_final)
+        if melhor is None or melhor[0] > 6.0:
+            print(f"Fala pulada: não tem silêncio no vídeo pra ela sem atrapalhar as falas originais ({d:.1f}s): {wav}")
             continue
+        _, ini, fator, d_final = melhor
+        if fator > 1.02:
+            rap = wav.replace(".wav", "_rap.wav")
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", f"atempo={fator:.3f}", rap], check=True)
+            wav = rap
+            print(f"Fala acelerada {fator:.2f}x pra caber no silêncio.")
         ajustados.append((ini, wav))
-        fim_anterior = ini + d
+        ocupados.append((ini - 0.25, ini + d_final + 0.25))
     if not ajustados:
-        if zona_risada:
-            print("Nenhuma fala coube fora da risada; tentando sem proteger o trecho.")
-            return mixar_narracao(video_path, clipes, out_path, zona_risada=None)
+        print("Nenhuma fala coube nos silêncios do vídeo: vai sem narração pra não atrapalhar o original.")
         return None
+    ajustados.sort(key=lambda c: c[0])
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path]
     filtros = []
     for i, (ini, wav) in enumerate(ajustados, start=1):
@@ -307,13 +356,11 @@ def mixar_narracao(video_path, clipes, out_path, zona_risada=None):
     _FIM_ULTIMA_FALA = max(ini + _dur(wav) for ini, wav in ajustados)
     rotulos = "".join(f"[n{i}]" for i in range(1, len(ajustados) + 1))
     filtros.append(f"{rotulos}amix=inputs={len(ajustados)}:duration=longest:normalize=0,apad[narr]")
-    filtros.append("[narr]asplit=2[narr_mix][narr_sc]")
     reforco = ""
     if zona_risada:
         reforco = f",volume=2.5:enable='between(t,{zona_risada[0]:.2f},{zona_risada[1]:.2f})'"
     filtros.append(f"[0:a]aresample=44100,aformat=channel_layouts=stereo{reforco}[orig]")
-    filtros.append("[orig][narr_sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=300[orig_duck]")
-    filtros.append("[orig_duck][narr_mix]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]")
+    filtros.append("[orig][narr]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.98[a]")
     cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]",
             "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
             "-t", f"{dur_video:.3f}", out_path]
@@ -329,6 +376,8 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
         return video_path, []
     try:
         anteriores = list(historico.get("falas_narracao", []))
+        global _FALAS_ORIGINAIS
+        _FALAS_ORIGINAIS = []
         roteiro = gerar_roteiro(video_path, anteriores, chave)
         if not roteiro:
             print("Não consegui um roteiro inédito: vídeo vai sem narração.")
@@ -346,7 +395,8 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
         _ZONA_RISADA = zona
         if zona:
             print(f"Risada/clímax original em {zona[0]:.1f}s-{zona[1]:.1f}s: narração não fala por cima e o som ganha reforço.")
-        final = mixar_narracao(video_path, [(c[0], c[1]) for c in clipes], out_path, zona_risada=zona)
+        final = mixar_narracao(video_path, [(c[0], c[1]) for c in clipes], out_path, zona_risada=zona,
+                               zonas_fala=_FALAS_ORIGINAIS)
         if not final:
             return video_path, []
         falas = [c[2] for c in clipes]

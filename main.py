@@ -753,10 +753,14 @@ def video_tem_marca_tv(video_path):
 # ==========================================
 # TÍTULO E FAIXA BASEADOS NO VÍDEO (Gemini, plano gratuito)
 # ==========================================
+_EXTRA_IA = {"descricao": "", "tags": []}
+
+
 def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
     """Assiste o vídeo com o Gemini e devolve (titulo, faixa) curtos sobre o que acontece.
     Se não tiver chave ou der qualquer erro, devolve (None, None) e o robô usa o jeito antigo."""
     chave = os.getenv("GEMINI_API_KEY", "").strip()
+    _EXTRA_IA["descricao"], _EXTRA_IA["tags"] = "", []
     if not chave or not video_path or not os.path.exists(video_path):
         return None, None
     try:
@@ -794,8 +798,11 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
             "Sem pergunta, sem hashtag, sem caixa alta no título inteiro.\n"
             "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa do vídeo. "
             "Sem emoji.\n"
+            "3) 'descricao': 2 frases curtas e engraçadas contando o que acontece NESTE vídeo (o que as pessoas fazem e falam), "
+            "pra descrição do YouTube. Específico desta cena, nada genérico, sem hashtag.\n"
+            "4) 'tags': lista de 5 palavras-chave curtas sobre o assunto DESTE vídeo (ex.: 'dentadura', 'entrevista na rua').\n"
             "Não invente nomes de pessoas. Não repita nem pareça com estes títulos já usados: " + (evitar or "nenhum") + ".\n"
-            "Responda só com JSON: {\"titulo\": \"...\", \"faixa\": \"...\"}"
+            "Responda só com JSON: {\"titulo\": \"...\", \"faixa\": \"...\", \"descricao\": \"...\", \"tags\": [\"...\"]}"
         )
         partes.append({"text": instrucao})
         corpo = {
@@ -820,7 +827,12 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
                 titulo = " ".join(str(dados.get("titulo", "")).replace("#", "").split()).strip(" .")
                 faixa = " ".join(str(dados.get("faixa", "")).replace("#", "").split()).strip(" .")
                 if len(titulo) >= 6:
+                    _EXTRA_IA["descricao"] = " ".join(str(dados.get("descricao", "")).replace("#", "").split()).strip()
+                    tg = dados.get("tags") or []
+                    if isinstance(tg, list):
+                        _EXTRA_IA["tags"] = [" ".join(str(t).replace("#", "").split()).lower()[:30] for t in tg if str(t).strip()][:6]
                     print(f"Gemini ({modelo}) assistiu o vídeo -> título: {titulo} | faixa: {faixa}")
+                    print(f"Descrição da cena: {_EXTRA_IA['descricao']} | Tags da cena: {_EXTRA_IA['tags']}")
                     return titulo, (faixa or titulo)
             except Exception as e:
                 print(f"Gemini ({modelo}) falhou: {e}")
@@ -1008,18 +1020,19 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
 
     hashtags_bloco = "#shorts #humor #memes"
 
+    resumo_cena = _EXTRA_IA.get("descricao") or f"{texto_principal.capitalize()}!"
     descricao = (
         f"{titulo_escolhido}\n\n"
-        f"😂 Resumo da cena: {texto_principal}!\n"
-        f"👀 Fique até o final para ver o desfecho hilário.\n\n"
+        f"😂 {resumo_cena}\n\n"
         f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada diária!\n"
         f"💬 Comente o que você achou dessa cena aqui embaixo!\n\n"
-        f"🎙️ Narração e comentários originais do canal. Música original.\n"
+        f"🎙️ Edição e comentários do canal.\n"
         f"📌 Créditos: clipe original de seus respectivos criadores, usado com comentário e edição do canal.\n\n"
         f"{hashtags_bloco}"
     )
 
-    tags = [
+    tags_cena = [t for t in _EXTRA_IA.get("tags", []) if t]
+    tags = tags_cena + [
         "shorts", "short", "youtube shorts", "humor", "comedia", "comédia",
         "memes", "memes brasil", "videos engraçados", "vídeos engraçados",
         "tente não rir", "risadas", "engraçado", "viral", "vídeo viral",

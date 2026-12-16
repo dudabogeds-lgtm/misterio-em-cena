@@ -5,6 +5,8 @@ on:
     # 2 publicações de Shorts por dia (Horário de Brasília), pra não parecer produção em massa:
     - cron: '0 15 * * *'  # 12:00 BRT
     - cron: '0 22 * * *'  # 19:00 BRT
+    # Toda hora confere se alguma das contas do Kwai postou vídeo novo e já publica
+    - cron: '30 * * * *'
   workflow_dispatch:
     inputs:
       teste:
@@ -55,6 +57,7 @@ jobs:
         run: |
           EXTRA=""
           if [ -n "${{ inputs.perfil }}" ]; then EXTRA="--user ${{ inputs.perfil }}"; fi
+          if [ "${{ github.event.schedule }}" = "30 * * * *" ]; then EXTRA="$EXTRA --novos"; fi
           if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste --force $EXTRA; else python main.py $EXTRA; fi
 
       - name: Guardar video de teste

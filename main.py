@@ -460,6 +460,21 @@ def recortar_somente_piada(video_path, reacao_path="assets/reacao_rindo.mp4", ou
         if len(quadros) < 3:
             return video_path, None
 
+        # 0. Layout com faixa de texto vermelha no meio (ex.: @nandoluquinhaoficial):
+        #    corta tudo de cima (rapaz reagindo + faixa) e deixa SO o video engracado de baixo.
+        faixa_fim = None
+        fins = []
+        for im in quadros:
+            a = np.asarray(im.resize((W, H))).astype(int)
+            verm = ((a[:, :, 0] > 160) & (a[:, :, 1] < 70) & (a[:, :, 2] < 70)).mean(axis=1)
+            linhas = np.where(verm > 0.5)[0]
+            linhas = linhas[(linhas > H * 0.1) & (linhas < H * 0.65)]
+            if len(linhas) >= H * 0.03:
+                fins.append(int(linhas.max()))
+        if len(fins) >= 3 and (max(fins) - min(fins)) <= H * 0.03:
+            faixa_fim = max(fins)
+            print(f"Faixa vermelha de texto detectada (termina em y={faixa_fim}). Mantendo so o video de baixo.")
+
         # 1. Linha divisoria: precisa aparecer no mesmo lugar em pelo menos 3 quadros
         candidatos = []
         for im in quadros:
@@ -475,6 +490,8 @@ def recortar_somente_piada(video_path, reacao_path="assets/reacao_rindo.mp4", ou
             if len(perto) >= 3:
                 split_y = int(np.median(perto))
                 break
+        if faixa_fim is not None:
+            split_y = faixa_fim + 2
         if split_y is None:
             print("Nenhuma divisao fixa detectada no video do Kwai. Usando a cena inteira.")
             return video_path, None
@@ -484,7 +501,7 @@ def recortar_somente_piada(video_path, reacao_path="assets/reacao_rindo.mp4", ou
             return np.asarray(im.resize((32, 18))).astype(float)
 
         lado_piada = "baixo"
-        if os.path.exists(reacao_path):
+        if faixa_fim is None and os.path.exists(reacao_path):
             dur_r = obter_duracao_video(reacao_path) or 8.0
             refs = [assinatura(r) for r in ler_quadros(reacao_path, [dur_r * k / 12 for k in range(12)], "reac_ref")]
             if refs:

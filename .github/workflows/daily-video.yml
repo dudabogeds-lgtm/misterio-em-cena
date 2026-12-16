@@ -11,6 +11,10 @@ on:
         description: 'Só gerar o vídeo pra conferir, sem publicar'
         type: boolean
         default: false
+      perfil:
+        description: 'Perfil do Kwai pra pegar o vídeo (vazio = as duas contas)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -49,7 +53,9 @@ jobs:
           YOUTUBE_PRIVACY_STATUS: "public"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste --force; else python main.py; fi
+          EXTRA=""
+          if [ -n "${{ inputs.perfil }}" ]; then EXTRA="--user ${{ inputs.perfil }}"; fi
+          if [ "${{ inputs.teste }}" = "true" ]; then python main.py --teste --force $EXTRA; else python main.py $EXTRA; fi
 
       - name: Guardar video de teste
         if: ${{ inputs.teste }}

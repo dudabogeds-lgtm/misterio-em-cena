@@ -567,11 +567,11 @@ def preparar_topo_reacao_original(reacao_original, duracao_total, out_path="/tmp
 
 def _filtro_layout_sem_reacao(entrada_v, dur, sufixo=""):
     """Layout novo (sem o rapaz rindo, que o YouTube considera reação sem fala):
-    fundo desfocado do próprio vídeo, piada grande no centro e faixa com o comentário em cima."""
+    fundo BRANCO, piada grande no centro e faixa com o comentário em cima."""
     s = sufixo
     return (
         f"{entrada_v}split[v_fg{s}][v_bg{s}];"
-        f"[v_bg{s}]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=30:6,eq=brightness=-0.08[bg{s}];"
+        f"[v_bg{s}]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill[bg{s}];"
         f"[v_fg{s}]scale=720:980:force_original_aspect_ratio=decrease[fg{s}];"
         f"[bg{s}][fg{s}]overlay=(W-w)/2:250+(980-h)/2[b1{s}];"
         f"[b1{s}][1:v]overlay=0:130[v]"

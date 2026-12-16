@@ -78,7 +78,8 @@
     "5195052282341517000",
     "5247125151938435000",
     "5208000130579987000",
-    "5204903904431836000"
+    "5204903904431836000",
+    "5209970453118028000"
   ],
   "uploads_youtube": [
     {
@@ -385,6 +386,13 @@
         "Aí jogaram a bola pra testar o reflexo de milhões...",
         "Tomou uma bolada na cara e o técnico ainda comemorou!"
       ]
+    },
+    {
+      "photo_id": "5209970453118028000",
+      "youtube_id": "DP0a6-XzHuU",
+      "url": "https://youtube.com/shorts/DP0a6-XzHuU",
+      "titulo": "Mano ela falou que usa dentadura também 💀",
+      "falas": []
     }
   ],
   "descartados_crianca": [
@@ -424,7 +432,8 @@
   ],
   "musicas_usadas": [
     "musica_divertida_2.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_3.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

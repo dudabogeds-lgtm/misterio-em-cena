@@ -763,6 +763,24 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
     Se não tiver chave ou der qualquer erro, devolve (None, None) e o robô usa o jeito antigo."""
     chave = os.getenv("GEMINI_API_KEY", "").strip()
     _EXTRA_IA["descricao"], _EXTRA_IA["tags"] = "", []
+
+    # Economia de cota: a checagem de segurança já pediu título, faixa, descrição e tags
+    # no mesmo pedido. Se veio um título inédito, usa ele sem pedir nada de novo ao Gemini.
+    pre = seguranca_ia.ULTIMA_ANALISE
+    titulo_pre = " ".join(str(pre.get("titulo", "")).replace("#", "").split()).strip(" .")
+    anteriores_norm_pre = [normalizar_titulo_comparacao(t) for t in (titulos_anteriores or []) if t]
+    if len(titulo_pre) >= 6 and not titulo_eh_repetido(titulo_pre, anteriores_norm_pre):
+        faixa_pre = " ".join(str(pre.get("faixa", "")).replace("#", "").split()).strip(" .")
+        _EXTRA_IA["descricao"] = " ".join(str(pre.get("descricao", "")).replace("#", "").split()).strip()
+        tg = pre.get("tags") or []
+        if isinstance(tg, list):
+            _EXTRA_IA["tags"] = [" ".join(str(t).replace("#", "").split()).lower()[:30] for t in tg if str(t).strip()][:6]
+        print(f"Título veio junto da checagem (sem gastar outro pedido): {titulo_pre} | faixa: {faixa_pre}")
+        print(f"Descrição da cena: {_EXTRA_IA['descricao']} | Tags da cena: {_EXTRA_IA['tags']}")
+        return titulo_pre, (faixa_pre or titulo_pre)
+    if titulo_pre:
+        print("Título da checagem parecido com um já usado: peço um novo ao Gemini.")
+
     if not chave or not video_path or not os.path.exists(video_path):
         return None, None
     try:
@@ -811,13 +829,14 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
             "contents": [{"parts": partes}],
             "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"},
         }
-        for modelo in ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]:
+        for modelo in curadoria_ia.modelos_disponiveis():
             try:
                 r = requests.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
                     headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
                     json=corpo, timeout=120,
                 )
+                curadoria_ia.marcar_se_esgotado(modelo, r.status_code)
                 if r.status_code != 200:
                     print(f"Gemini ({modelo}) respondeu {r.status_code}: {r.text[:200]}")
                     continue
@@ -1330,21 +1349,27 @@ def main():
                     pass
             continue
 
-        # 3.1. Filtro de crianças com Gemini (só na parte engraçada, sem o rapaz da reação)
-        # Na dúvida descarta. Se o Gemini não responder, NÃO posta este vídeo agora.
-        try:
-            piada_check, _ = recortar_somente_piada(cand_raw, out_path="/tmp/check_piada.mp4", out_reacao="/tmp/check_reacao.mp4")
-        except Exception as e_pc:
-            print(f"Aviso ao recortar para o filtro de criança: {e_pc}. Checando o vídeo inteiro.")
-            piada_check = cand_raw
-        status_g, motivo_g = ("ok", "liberado manualmente") if liberado_manual else curadoria_ia.detectar_crianca_com_gemini(piada_check)
-        if status_g == "crianca":
-            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pelo Gemini (possível menor): {motivo_g}")
+        # 3.1. UM pedido só ao Gemini, assistindo e escutando o vídeo inteiro: criança, música com
+        # direitos, TV/novela/filme/esporte, conteúdo proibido, logos, e já traz título, faixa,
+        # descrição e tags. Antes eram 3 pedidos separados; assim a cota grátis rende bem mais.
+        titulos_ant_seg = [u.get("titulo") for u in historico.get("uploads_youtube", []) if u.get("titulo")]
+        decisao_seg, limpo_seg, motivo_seg = seguranca_ia.checar_e_limpar(
+            cand_raw, titulos_anteriores=titulos_ant_seg, ignorar_crianca=liberado_manual)
+        if decisao_seg == "erro":
+            print(f"PULANDO vídeo {pid}: checagem do Gemini indisponível ({motivo_seg}). Não posto sem checar.")
+            if os.path.exists(cand_raw):
+                try:
+                    os.remove(cand_raw)
+                except Exception:
+                    pass
+            break  # Gemini fora do ar ou sem cota: não posta nada nesta rodada
+        if decisao_seg == "crianca":
+            print(f"DESCARTE AUTOMÁTICO: Vídeo {pid} descartado pelo Gemini (possível menor): {motivo_seg}")
             if pid not in historico["postados_kwai"]:
                 historico["postados_kwai"].append(pid)
             historico.setdefault("descartados_crianca", []).append({
                 "photo_id": pid,
-                "motivo": motivo_g,
+                "motivo": motivo_seg,
                 "timestamp": datetime.now().isoformat()
             })
             salvar_historico(historico)
@@ -1354,26 +1379,6 @@ def main():
                 except Exception:
                     pass
             continue
-        if status_g != "ok":
-            print(f"PULANDO vídeo {pid}: filtro de criança do Gemini indisponível ({motivo_g}). Não posto sem checar.")
-            if os.path.exists(cand_raw):
-                try:
-                    os.remove(cand_raw)
-                except Exception:
-                    pass
-            break  # Gemini fora do ar: não posta nada nesta rodada
-
-        # 3.2. Checagem anti-strike com o Gemini assistindo e escutando o vídeo inteiro
-        # Música com direitos, TV/novela/filme/esporte, conteúdo proibido, logos e marcas d'água.
-        decisao_seg, limpo_seg, motivo_seg = seguranca_ia.checar_e_limpar(cand_raw)
-        if decisao_seg == "erro":
-            print(f"PULANDO vídeo {pid}: checagem anti-strike indisponível ({motivo_seg}). Não posto sem checar.")
-            if os.path.exists(cand_raw):
-                try:
-                    os.remove(cand_raw)
-                except Exception:
-                    pass
-            break
         if decisao_seg == "descartar" and pid in historico.get("liberados_direitos_manual", []):
             print(f"Vídeo {pid} liberado manualmente pelo dono: ignorando descarte anti-strike ({motivo_seg}).")
             decisao_seg = "ok"

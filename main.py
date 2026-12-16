@@ -1104,7 +1104,27 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
             print("Thumbnail personalizada aplicada com sucesso!")
         except Exception as e:
             print(f"Aviso ao enviar thumbnail: {e}")
-            
+
+    # Comentário do próprio canal pra puxar conversa (o YouTube não deixa fixar pela API; fixa no app)
+    try:
+        perguntas = [
+            "Qual foi a melhor parte pra você? 😂 Comenta aí!",
+            "Você teria reagido igual? 🤣 Conta aqui embaixo!",
+            "Marca aquele amigo que faria isso 💀",
+            "De 0 a 10, quanto você riu? 😂",
+            "Já aconteceu algo assim com você? Conta aí 👇",
+            "Assistiu mais de uma vez também? 🤣",
+            "Qual nome você daria pra esse vídeo? 😂 Comenta!",
+            "Quem aí riu no final? 💀👇",
+        ]
+        texto_coment = random.choice(perguntas)
+        youtube.commentThreads().insert(part="snippet", body={
+            "snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": texto_coment}}}
+        }).execute()
+        print(f"Comentário do canal publicado: {texto_coment}")
+    except Exception as e:
+        print(f"Aviso: não deu pra comentar no vídeo (a conta do YouTube pode precisar de permissão de comentar): {e}")
+
     return video_id, url_final
 
 # ==========================================

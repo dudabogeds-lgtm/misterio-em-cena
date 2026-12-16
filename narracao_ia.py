@@ -274,6 +274,33 @@ def _juntar_zonas(zonas):
     return out
 
 
+def zonas_com_som_original(video_path, passo=0.25, folga=0.35):
+    """Trava de segurança: mede o som REAL do vídeo e marca como protegido todo trecho
+    em que tem fala, grito, risada ou barulho. Assim, mesmo que a IA não perceba uma fala,
+    o narrador nunca entra por cima dela."""
+    try:
+        import numpy as np
+        e = _energia_audio(video_path, passo)
+        if len(e) == 0:
+            return []
+        suave = np.convolve(e, np.ones(2) / 2, mode="same")
+        ref = float(np.percentile(suave, 90))
+        limiar = max(350.0, ref * 0.12)
+        zonas, ini = [], None
+        for i, v in enumerate(suave):
+            if v >= limiar and ini is None:
+                ini = i
+            elif v < limiar and ini is not None:
+                zonas.append((max(0.0, ini * passo - folga), i * passo + folga))
+                ini = None
+        if ini is not None:
+            zonas.append((max(0.0, ini * passo - folga), len(suave) * passo + folga))
+        return _juntar_zonas(zonas)
+    except Exception as ex:
+        print(f"Aviso ao medir o som original: {ex}")
+        return []
+
+
 def _espacos_livres(dur_video, zonas):
     """Trechos em que ninguém do vídeo fala nem ri (onde o narrador pode entrar)."""
     livres, t = [], 0.0
@@ -293,6 +320,9 @@ def mixar_narracao(video_path, clipes, out_path, zona_risada=None, zonas_fala=No
     dur_video = _dur(video_path)
     print(f"Duração do vídeo pra narrar: {dur_video:.1f}s")
     zonas = list(zonas_fala or [])
+    zonas_som = zonas_com_som_original(video_path)
+    print(f"Trechos com som original (fala/risada) protegidos: {[(round(a, 1), round(b, 1)) for a, b in zonas_som]}")
+    zonas += zonas_som
     if zona_risada:
         zonas.append(tuple(zona_risada))
     livres = _espacos_livres(dur_video, zonas)

@@ -22,6 +22,8 @@ import narracao_ia
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
 KWAI_USER_PADRAO = "somemes08"
+JANELA_NOVOS_HORAS = 6  # vídeo "novo" = postado no Kwai nas últimas 6h
+LIMITE_POSTS_DIA = 6  # cota diária de envio da API do YouTube (~6 uploads)
 KWAI_PERFIS_POOL = ["somemes08", "nandoluquinhaoficial"]  # só os perfis do dono: não pegar vídeos de outras contas
 
 # ==========================================
@@ -1113,6 +1115,7 @@ def main():
     parser.add_argument("--user", default=KWAI_USER_PADRAO, help="Nome de usuário do Kwai a monitorar")
     parser.add_argument("--force", action="store_true", help="Força postagem mesmo se já postado")
     parser.add_argument("--teste", action="store_true", help="Gera o vídeo pronto mas NÃO publica no YouTube")
+    parser.add_argument("--novos", action="store_true", help="Só posta vídeo que acabou de sair no Kwai (últimas horas)")
     args = parser.parse_args()
 
     historico = carregar_historico()
@@ -1180,6 +1183,21 @@ def main():
         top_cand = candidatos[0]
         score_v = calcular_velocidade_viral(top_cand)
         print(f">> Top 1 explosão recente selecionado: Perfil @{top_cand.get('_perfil_origem')}, Likes: {top_cand.get('like_count')}, Views: {top_cand.get('view_count')}, Velocidade: {score_v:.1f} pts")
+
+    if args.novos:
+        import time as _t
+        limite = _t.time() - JANELA_NOVOS_HORAS * 3600
+        candidatos = [v for v in candidatos if int(v.get("timestamp") or 0) / 1000.0 >= limite]
+        # No modo "vídeo novo" o mais recente vai primeiro
+        candidatos.sort(key=lambda v: int(v.get("timestamp") or 0), reverse=True)
+        print(f"Modo vídeo novo: {len(candidatos)} vídeo(s) postado(s) no Kwai nas últimas {JANELA_NOVOS_HORAS}h ainda não publicados.")
+
+    if not args.teste:
+        hoje = datetime.now().strftime("%Y-%m-%d")
+        feitos_hoje = sum(1 for u in historico.get("uploads_youtube", []) if str(u.get("data", "")).startswith(hoje))
+        if feitos_hoje >= LIMITE_POSTS_DIA:
+            print(f"Já foram {feitos_hoje} Shorts hoje (limite {LIMITE_POSTS_DIA}, cota do YouTube). Fica pro próximo dia.")
+            sys.exit(0)
 
     if not candidatos:
         print("Nenhum vídeo novo/inédito encontrado nos perfis monitorados no momento.")
@@ -1462,7 +1480,8 @@ def main():
         "youtube_id": video_id,
         "url": url_final,
         "titulo": titulo,
-        "falas": falas_usadas
+        "falas": falas_usadas,
+        "data": datetime.now().isoformat()
     })
     if falas_usadas:
         historico.setdefault("falas_narracao", []).extend(falas_usadas)

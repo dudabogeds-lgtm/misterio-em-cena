@@ -102,12 +102,22 @@ def gerar_roteiro(video_path, falas_anteriores, chave):
     for tentativa, temp in enumerate([0.9, 1.1, 1.3]):
         corpo = dict(corpo_base)
         corpo["generationConfig"] = {"temperature": temp, "responseMimeType": "application/json"}
-        for modelo in MODELOS_TEXTO:
+        try:
+            import curadoria_ia as _cur
+            modelos_ok = _cur.modelos_disponiveis(MODELOS_TEXTO)
+        except Exception:
+            _cur, modelos_ok = None, MODELOS_TEXTO
+        if not modelos_ok:
+            print("Cota do Gemini acabou: sem roteiro de narração nesta rodada.")
+            return []
+        for modelo in modelos_ok:
             try:
                 r = requests.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
                     headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
                     json=corpo, timeout=120)
+                if _cur:
+                    _cur.marcar_se_esgotado(modelo, r.status_code)
                 if r.status_code != 200:
                     print(f"Roteiro Gemini ({modelo}) respondeu {r.status_code}: {r.text[:200]}")
                     continue
@@ -408,6 +418,16 @@ def narrar_video(video_path, historico, out_path="/tmp/kwai_shorts_narrado.mp4")
         anteriores = list(historico.get("falas_narracao", []))
         global _FALAS_ORIGINAIS
         _FALAS_ORIGINAIS = []
+        # Economia de cota: mede os silêncios do vídeo SEM IA. Se não tem nenhuma pausa
+        # onde o narrador caiba (fala do começo ao fim), nem pede roteiro pro Gemini.
+        try:
+            livres = _espacos_livres(_dur(video_path), zonas_com_som_original(video_path))
+            maior = max([b - a for a, b in livres], default=0.0)
+        except Exception:
+            maior = 99.0
+        if maior < 1.5:
+            print(f"Sem pausa livre no som original (maior: {maior:.1f}s): vídeo vai sem narração, sem gastar pedido do Gemini.")
+            return video_path, []
         roteiro = gerar_roteiro(video_path, anteriores, chave)
         if not roteiro:
             print("Não consegui um roteiro inédito: vídeo vai sem narração.")

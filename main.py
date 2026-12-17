@@ -584,7 +584,7 @@ def _filtro_layout_sem_reacao(entrada_v, dur, sufixo=""):
 PERFIS_COM_REACAO = {"nandoluquinhaoficial"}  # contas que ganham o rapaz rindo em cima (igual a 1ª conta)
 REACAO_INICIO = 0.7   # no reacao_rindo.mp4 o rapaz começa o "Ôôô" aqui
 REACAO_FIM = 7.8      # e a bancada termina de rir aqui
-ALTURA_TOPO = 420
+ALTURA_TOPO = 300   # rapaz rindo menor em cima, pra piada ficar bem grande na tela
 
 
 def achar_momento_risada(meme_path):
@@ -761,7 +761,10 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                         "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]"] + comum_saida +
                        ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
 
-    if duracao_total >= 5.0:
+    # Sem o gancho "ESPERA O FINAL" no começo: os vídeos que viralizaram já abrem direto
+    # na piada, e o gancho fazia metade das pessoas passar o vídeo no primeiro segundo.
+    USAR_GANCHO_INICIAL = False
+    if USAR_GANCHO_INICIAL and duracao_total >= 5.0:
         try:
             dur_hook = 1.8
             t_hook_start = max(1.0, duracao_total * 0.72)
@@ -1205,13 +1208,10 @@ def gerar_metadados_humor(video_obj, indice=1, raw_path=None, titulos_anteriores
     hashtags_bloco = "#shorts #humor #memes"
 
     resumo_cena = _EXTRA_IA.get("descricao") or f"{texto_principal.capitalize()}!"
+    # Descrição curtinha, igual aos vídeos que viralizaram (sem promessas que o vídeo não tem)
     descricao = (
         f"{titulo_escolhido}\n\n"
         f"😂 {resumo_cena}\n\n"
-        f"👍 Gostou da resenha? Deixe o LIKE e se INSCREVA no canal para não perder nenhuma risada diária!\n"
-        f"💬 Comente o que você achou dessa cena aqui embaixo!\n\n"
-        f"🎙️ Edição e comentários do canal.\n"
-        f"📌 Créditos: clipe original de seus respectivos criadores, usado com comentário e edição do canal.\n\n"
         f"{hashtags_bloco}"
     )
 

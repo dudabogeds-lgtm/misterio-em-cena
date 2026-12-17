@@ -21,11 +21,11 @@ import narracao_ia
 
 HISTORICO_ARQUIVO = "historico.json"
 YOUTUBE_PRIVACY_STATUS = os.getenv("YOUTUBE_PRIVACY_STATUS", "public")
-KWAI_USER_PADRAO = "somemes08"
+KWAI_USER_PADRAO = "nandoluquinhaoficial"
 JANELA_NOVOS_HORAS = 12  # vídeo "novo" = postado no Kwai nas últimas 12h
 LIMITE_POSTS_DIA = 3  # no máximo 3 Shorts por dia, sem rajada
 INTERVALO_MIN_HORAS = 3  # espera pelo menos 3h entre um Short e outro
-KWAI_PERFIS_POOL = ["somemes08", "nandoluquinhaoficial"]  # só os perfis do dono: não pegar vídeos de outras contas
+KWAI_PERFIS_POOL = ["nandoluquinhaoficial"]  # só a 2ª conta; o rapaz rindo (meme da 1ª) vai em cima  # só os perfis do dono: não pegar vídeos de outras contas
 
 # ==========================================
 # GESTÃO DE HISTÓRICO

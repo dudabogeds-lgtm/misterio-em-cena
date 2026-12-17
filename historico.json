@@ -86,7 +86,8 @@
     "5258947099902318000",
     "5199837356684596000",
     "5209407504385803000",
-    "5208563081316378000"
+    "5208563081316378000",
+    "5205748329388599000"
   ],
   "uploads_youtube": [
     {
@@ -424,6 +425,14 @@
       "titulo": "COM UM PAU SÓ ELE FEZ SEIS 🤣",
       "falas": [],
       "data": "2026-12-17T16:48:09.105207"
+    },
+    {
+      "photo_id": "5205748329388599000",
+      "youtube_id": "wjCd7STq7Bk",
+      "url": "https://youtube.com/shorts/wjCd7STq7Bk",
+      "titulo": "AMIGO DE VERDADE É ASSIM 🤣",
+      "falas": [],
+      "data": "2026-12-17T21:28:52.568843"
     }
   ],
   "descartados_crianca": [
@@ -487,7 +496,8 @@
     "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

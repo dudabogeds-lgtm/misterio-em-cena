@@ -1261,7 +1261,9 @@ def upload_youtube(video_path, thumb_path, titulo, descricao, tags):
             "title": clean_title,
             "description": html_lib.unescape(descricao),
             "tags": tags,
-            "categoryId": "23" # 23 = Comedy no YouTube
+            "categoryId": "23", # 23 = Comedy no YouTube
+            "defaultLanguage": "pt-BR",       # título e descrição em português do Brasil
+            "defaultAudioLanguage": "pt-BR"   # áudio em português: YouTube entrega pro público brasileiro
         },
         "status": {
             "privacyStatus": os.getenv("YOUTUBE_PRIVACY_STATUS", "public"),

@@ -84,7 +84,9 @@
     "5206029805007286000",
     "5227140427833606000",
     "5258947099902318000",
-    "5199837356684596000"
+    "5199837356684596000",
+    "5209407504385803000",
+    "5208563081316378000"
   ],
   "uploads_youtube": [
     {
@@ -414,6 +416,14 @@
       "titulo": "RESPOSTA NA PONTA DA LÍNGUA 🤣",
       "falas": [],
       "data": "2026-12-17T02:10:19.928041"
+    },
+    {
+      "photo_id": "5208563081316378000",
+      "youtube_id": "Ow5bOFQ8W6Q",
+      "url": "https://youtube.com/shorts/Ow5bOFQ8W6Q",
+      "titulo": "COM UM PAU SÓ ELE FEZ SEIS 🤣",
+      "falas": [],
+      "data": "2026-12-17T16:48:09.105207"
     }
   ],
   "descartados_crianca": [
@@ -451,6 +461,11 @@
       "photo_id": "5258947099902318000",
       "motivo": "Rosto de criança detectado (Idade estimada: 12 anos)",
       "timestamp": "2026-12-17T02:09:19.897163"
+    },
+    {
+      "photo_id": "5209407504385803000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 5 anos)",
+      "timestamp": "2026-12-17T16:46:32.353677"
     }
   ],
   "liberados_manual": [
@@ -471,7 +486,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

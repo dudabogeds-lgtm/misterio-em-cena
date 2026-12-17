@@ -593,13 +593,13 @@ def achar_momento_risada(meme_path):
     dur = obter_duracao_video(meme_path) or 8.0
     try:
         import narracao_ia
-        zona = narracao_ia.detectar_momento_engracado(meme_path, dica=None, inicio_min=1.0)
+        zona = narracao_ia.detectar_momento_engracado(meme_path, dica=None, inicio_min=max(1.0, dur * 0.5))  # só na parte final da piada
     except Exception as e:
         print(f"Aviso ao achar o clímax: {e}")
         zona = None
     # o 'Ôôô' começa ~1s antes, pra gargalhada cair bem no clímax
-    t = (zona[0] - 1.0) if zona else dur * 0.6
-    t = max(0.8, min(t, dur - 1.2))
+    t = (zona[0] - 1.0) if zona else dur * 0.7
+    t = max(dur * 0.45, min(t, dur - 1.5))
     print(f"Rapaz rindo vai entrar em {t:.2f}s (clímax {'detectado' if zona else 'estimado'} de {dur:.1f}s).")
     return t
 

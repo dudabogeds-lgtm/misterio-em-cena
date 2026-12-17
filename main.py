@@ -657,6 +657,65 @@ _AUDIO_COM_REACAO = (
 )
 
 
+# ---- Apagar o @ (marca d'água) dos vídeos da 2ª conta ----
+import numpy as np
+from PIL import Image
+
+def achar_marca_dagua(video_path, y0=0.70, y1=0.92):
+    """Acha o texto fixo branco (ex.: @NANDOLUQUINHA) que fica parado no vídeo.
+    Retorna (x, y, w, h) ou None."""
+    try:
+        dur = float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",video_path],capture_output=True,text=True).stdout.strip() or 0)
+        if dur <= 0: return None
+        frames = []
+        for k in range(6):
+            t = dur * (k + 0.5) / 6
+            p = f"/tmp/_marca_{k}.png"
+            subprocess.run(["ffmpeg","-loglevel","error","-y","-ss",f"{t:.2f}","-i",video_path,"-frames:v","1",p])
+            if os.path.exists(p): frames.append(np.asarray(Image.open(p).convert("RGB")).astype(int))
+        if len(frames) < 3: return None
+        H, W = frames[0].shape[:2]
+        branco = np.all([np.all(f > 200, axis=2) for f in frames], axis=0)  # branco e parado o tempo todo
+        a, b = int(H * y0), int(H * y1)
+        linhas = branco[a:b, :].sum(1)
+        cheias = [y for y in range(len(linhas)) if linhas[y] > 15]
+        if not cheias: return None
+        grupos, g = [], [cheias[0]]
+        for y in cheias[1:]:
+            if y - g[-1] <= 4: g.append(y)
+            else: grupos.append(g); g = [y]
+        grupos.append(g)
+        grupos = [g for g in grupos if 8 <= (g[-1] - g[0] + 1) <= 45]
+        if not grupos: return None
+        g = grupos[-1]  # o texto do @ é o de baixo
+        ys, ye = a + g[0], a + g[-1]
+        xs_ = np.nonzero(branco[ys:ye + 1, :].any(0))[0]
+        # ignora pontos soltos: pega a faixa contínua mais larga
+        x0, x1 = int(xs_.min()), int(xs_.max())
+        if x1 - x0 < 60 or x1 - x0 > W * 0.85: return None
+        pad = 8
+        x, y = max(1, x0 - pad), max(1, ys - pad)
+        w, h = min(W - x - 2, x1 - x0 + 2 * pad), min(H - y - 2, ye - ys + 2 * pad)
+        return (x, y, w, h)
+    except Exception as e:
+        print(f"Marca d'água: não consegui analisar ({e})")
+        return None
+
+def remover_marca_dagua(video_path, out_path="/tmp/kwai_sem_marca.mp4"):
+    box = achar_marca_dagua(video_path)
+    if not box:
+        print("Marca d'água: nenhum @ fixo encontrado, sigo com o vídeo original.")
+        return video_path
+    x, y, w, h = box
+    r = subprocess.run(["ffmpeg","-loglevel","error","-y","-i",video_path,"-vf",f"delogo=x={x}:y={y}:w={w}:h={h}",
+                        "-c:v","libx264","-preset","veryfast","-crf","18","-c:a","copy",out_path])
+    if r.returncode != 0 or not os.path.exists(out_path):
+        print("Marca d'água: falhou ao apagar, sigo com o vídeo original.")
+        return video_path
+    print(f"Marca d'água @ apagada na área x={x} y={y} w={w} h={h}.")
+    return out_path
+
+
 def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None, com_reacao=False):
     """
     Edição para YouTube Shorts (versão original, sem a faixa de reação):
@@ -1568,12 +1627,14 @@ def main():
     print(f"Tags: {tags}")
 
     # 4. Edição Profissional: piada requadrada com faixa e gancho
+    _com_reacao = str(video_escolhido.get("_perfil_origem") or "").lstrip("@").lower() in PERFIS_COM_REACAO
+    video_base = remover_marca_dagua(raw_path) if _com_reacao else raw_path  # tira o @NANDOLUQUINHA
     final_path = editar_video_shorts(
-        raw_path,
+        video_base,
         "/tmp/kwai_shorts.mp4",
         texto_principal=texto_principal,
         subtitulo=subtitulo,
-        com_reacao=str(video_escolhido.get("_perfil_origem") or "").lstrip("@").lower() in PERFIS_COM_REACAO,
+        com_reacao=_com_reacao,
     )
 
     # 5. Narração original: o Gemini assiste o vídeo editado e comenta do começo ao fim,

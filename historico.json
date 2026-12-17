@@ -82,7 +82,9 @@
     "5209970453118028000",
     "5253036125235165000",
     "5206029805007286000",
-    "5227140427833606000"
+    "5227140427833606000",
+    "5258947099902318000",
+    "5199837356684596000"
   ],
   "uploads_youtube": [
     {
@@ -404,6 +406,14 @@
       "titulo": "PRESENTE DE NATAL SINCERO 🤣",
       "falas": [],
       "data": "2026-12-16T22:33:17.247890"
+    },
+    {
+      "photo_id": "5199837356684596000",
+      "youtube_id": "fS7hSXiYmlw",
+      "url": "https://youtube.com/shorts/fS7hSXiYmlw",
+      "titulo": "RESPOSTA NA PONTA DA LÍNGUA 🤣",
+      "falas": [],
+      "data": "2026-12-17T02:10:19.928041"
     }
   ],
   "descartados_crianca": [
@@ -436,6 +446,11 @@
       "photo_id": "5206029805007286000",
       "motivo": "Gemini: O jovem de chapéu de boiadeiro aparenta ser menor de idade.",
       "timestamp": "2026-12-16T22:29:03.245041"
+    },
+    {
+      "photo_id": "5258947099902318000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 12 anos)",
+      "timestamp": "2026-12-17T02:09:19.897163"
     }
   ],
   "liberados_manual": [
@@ -455,7 +470,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

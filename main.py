@@ -581,7 +581,83 @@ def _filtro_layout_sem_reacao(entrada_v, dur, sufixo=""):
     )
 
 
-def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None):
+PERFIS_COM_REACAO = {"nandoluquinhaoficial"}  # contas que ganham o rapaz rindo em cima (igual a 1ª conta)
+REACAO_INICIO = 0.7   # no reacao_rindo.mp4 o rapaz começa o "Ôôô" aqui
+REACAO_FIM = 7.8      # e a bancada termina de rir aqui
+ALTURA_TOPO = 420
+
+
+def achar_momento_risada(meme_path):
+    """Segundo em que o rapaz deve cair na risada: o clímax do próprio vídeo engraçado
+    (pico de som/risada original). Se não achar, usa 70% do vídeo."""
+    dur = obter_duracao_video(meme_path) or 8.0
+    try:
+        import narracao_ia
+        zona = narracao_ia.detectar_momento_engracado(meme_path, dica=None, inicio_min=1.0)
+    except Exception as e:
+        print(f"Aviso ao achar o clímax: {e}")
+        zona = None
+    # o 'Ôôô' começa ~1s antes, pra gargalhada cair bem no clímax
+    t = (zona[0] - 1.0) if zona else dur * 0.6
+    t = max(0.8, min(t, dur - 1.2))
+    print(f"Rapaz rindo vai entrar em {t:.2f}s (clímax {'detectado' if zona else 'estimado'} de {dur:.1f}s).")
+    return t
+
+
+def preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/topo_reacao_sync.mp4"):
+    """Topo com o rapaz da 1ª conta: parado e atento até o clímax da piada e,
+    no momento certo, solta o 'Ôôô' e cai na risada junto com a bancada."""
+    t_parado = max(0.3, t_risada)
+    t_reacao = max(0.5, duracao_total - t_parado)
+    trecho = min(t_reacao, REACAO_FIM - REACAO_INICIO)
+    still = "/tmp/reacao_still_sync.png"
+    subprocess.run(["ffmpeg", "-y", "-ss", "0", "-i", reacao_path, "-vframes", "1", still],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    vf = f"fps=30,crop=iw:ih*0.88:0:0,hflip,scale=720:{ALTURA_TOPO}:force_original_aspect_ratio=increase,crop=720:{ALTURA_TOPO},setsar=1,format=yuv420p"
+    subprocess.run([
+        "ffmpeg", "-y",
+        "-loop", "1", "-t", f"{t_parado:.2f}", "-i", still,
+        "-ss", f"{REACAO_INICIO:.2f}", "-t", f"{trecho:.2f}", "-i", reacao_path,
+        "-f", "lavfi", "-t", f"{t_parado:.2f}", "-i", "anullsrc=r=44100:cl=stereo",
+        "-filter_complex",
+        f"[0:v]{vf}[v0];[1:v]{vf}[v1];[v0][v1]concat=n=2:v=1:a=0,tpad=stop_mode=clone:stop_duration=30[v];"
+        "[1:a]aresample=44100,aformat=channel_layouts=stereo[a1];[2:a][a1]concat=n=2:v=0:a=1,apad[a]",
+        "-map", "[v]", "-map", "[a]", "-t", f"{duracao_total:.2f}",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", out_path
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    subprocess.run(["ffmpeg", "-y", "-i", still, "-vf", vf.replace("fps=30,", ""), "-frames:v", "1", "/tmp/reacao_still_sync_topo.png"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return out_path
+
+
+def _filtro_layout_com_reacao(entrada_v, sufixo=""):
+    """Fundo BRANCO, rapaz rindo em cima, faixa no meio e o vídeo engraçado embaixo."""
+    s = sufixo
+    y_faixa = ALTURA_TOPO
+    y_meme = ALTURA_TOPO + 100
+    alt_meme = 1280 - y_meme
+    return (
+        f"{entrada_v}split[v_fg{s}][v_bg{s}];"
+        f"[v_bg{s}]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill[bg{s}];"
+        f"[v_fg{s}]scale=720:{alt_meme}:force_original_aspect_ratio=decrease[fg{s}];"
+        f"[bg{s}][fg{s}]overlay=(W-w)/2:{y_meme}+({alt_meme}-h)/2[b1{s}];"
+        f"[b1{s}][2:v]overlay=0:0[b2{s}];"
+        f"[b2{s}][1:v]overlay=0:{y_faixa}[v]"
+    )
+
+
+# Risada do rapaz entra por baixo: sempre que o vídeo original tem fala/risada,
+# ela abaixa sozinha (sidechain), pra nunca atrapalhar a graça do vídeo original.
+_AUDIO_COM_REACAO = (
+    "[0:a]aresample=44100,aformat=channel_layouts=stereo,asplit=2[orig][sc];"
+    "[2:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.8[rir];"
+    "[rir][sc]sidechaincompress=threshold=0.03:ratio=10:attack=5:release=250[rir_d];"
+    "[orig][rir_d]amix=inputs=2:duration=first:normalize=0[a]"
+)
+
+
+def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_principal="", subtitulo="", reacao_path="assets/reacao_rindo.mp4", intro_audio_path=None, com_reacao=False):
     """
     Edição para YouTube Shorts (versão original, sem a faixa de reação):
     1. Fundo: o próprio vídeo desfocado, ocupando a tela toda
@@ -604,11 +680,27 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     comum_saida = ["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
                    "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
 
-    filtro_main = _filtro_layout_sem_reacao(entrada_v, duracao_total) + \
-        ";[0:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.0[a]"
-    subprocess.run(["ffmpeg", "-y", "-i", input_path, "-i", banner_path,
-                    "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]"] + comum_saida +
-                   ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
+    topo_sync = None
+    if com_reacao and os.path.exists(reacao_path):
+        try:
+            t_risada = achar_momento_risada(input_path)
+            topo_sync = preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path)
+        except Exception as e_top:
+            print(f"Aviso: não consegui montar o rapaz rindo ({e_top}). Seguindo sem ele.")
+            topo_sync = None
+
+    if topo_sync:
+        print("Layout com o rapaz rindo em cima (igual à 1ª conta), sincronizado com o clímax.")
+        filtro_main = _filtro_layout_com_reacao(entrada_v) + ";" + _AUDIO_COM_REACAO
+        subprocess.run(["ffmpeg", "-y", "-i", input_path, "-i", banner_path, "-i", topo_sync,
+                        "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]", "-t", f"{duracao_total:.2f}"] + comum_saida +
+                       ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
+    else:
+        filtro_main = _filtro_layout_sem_reacao(entrada_v, duracao_total) + \
+            ";[0:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.0[a]"
+        subprocess.run(["ffmpeg", "-y", "-i", input_path, "-i", banner_path,
+                        "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]"] + comum_saida +
+                       ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
 
     if duracao_total >= 5.0:
         try:
@@ -618,12 +710,22 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
                 t_hook_start = max(0.5, duracao_total - dur_hook - 0.2)
             banner_hook_path = "/tmp/banner_hook.png"
             criar_faixa_central("ESPERA O FINAL... 😱", "Veja como isso começou 👇", out_path=banner_hook_path, width=720, height=100)
-            filtro_hook = _filtro_layout_sem_reacao(entrada_v, dur_hook, "h") + \
-                ";[0:a]aresample=44100,aformat=channel_layouts=stereo[a]"
-            subprocess.run(["ffmpeg", "-y", "-ss", str(t_hook_start), "-t", str(dur_hook), "-i", input_path,
-                            "-i", banner_hook_path, "-filter_complex", filtro_hook,
-                            "-map", "[v]", "-map", "[a]", "-t", str(dur_hook)] + comum_saida +
-                           ["/tmp/seg_hook_final.mp4"], check=True)
+            if topo_sync:
+                # No gancho do começo o rapaz fica parado, atento (a risada é guardada pro clímax)
+                filtro_hook = _filtro_layout_com_reacao(entrada_v, "h") + \
+                    ";[0:a]aresample=44100,aformat=channel_layouts=stereo[a]"
+                subprocess.run(["ffmpeg", "-y", "-ss", str(t_hook_start), "-t", str(dur_hook), "-i", input_path,
+                                "-i", banner_hook_path, "-loop", "1", "-t", str(dur_hook), "-i", "/tmp/reacao_still_sync_topo.png",
+                                "-filter_complex", filtro_hook,
+                                "-map", "[v]", "-map", "[a]", "-t", str(dur_hook)] + comum_saida +
+                               ["/tmp/seg_hook_final.mp4"], check=True)
+            else:
+                filtro_hook = _filtro_layout_sem_reacao(entrada_v, dur_hook, "h") + \
+                    ";[0:a]aresample=44100,aformat=channel_layouts=stereo[a]"
+                subprocess.run(["ffmpeg", "-y", "-ss", str(t_hook_start), "-t", str(dur_hook), "-i", input_path,
+                                "-i", banner_hook_path, "-filter_complex", filtro_hook,
+                                "-map", "[v]", "-map", "[a]", "-t", str(dur_hook)] + comum_saida +
+                               ["/tmp/seg_hook_final.mp4"], check=True)
             subprocess.run(["ffmpeg", "-y", "-i", "/tmp/seg_hook_final.mp4", "-i", "/tmp/seg_main_final.mp4",
                             "-filter_complex", "[0:v]setpts=PTS-STARTPTS[v0];[0:a]asetpts=PTS-STARTPTS[a0];[1:v]setpts=PTS-STARTPTS[v1];[1:a]asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
                             "-map", "[v]", "-map", "[a]"] + comum_saida +
@@ -1471,6 +1573,7 @@ def main():
         "/tmp/kwai_shorts.mp4",
         texto_principal=texto_principal,
         subtitulo=subtitulo,
+        com_reacao=str(video_escolhido.get("_perfil_origem") or "").lstrip("@").lower() in PERFIS_COM_REACAO,
     )
 
     # 5. Narração original: o Gemini assiste o vídeo editado e comenta do começo ao fim,

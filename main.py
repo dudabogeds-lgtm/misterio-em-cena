@@ -817,18 +817,42 @@ def achar_marca_dagua(video_path, y0=0.70, y1=0.92):
         print(f"Marca d'água: não consegui analisar ({e})")
         return None
 
+def _caixa_inshot(video_path):
+    """O 'InShot' fica sempre no canto de baixo à direita, no mesmo lugar."""
+    try:
+        o = subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=width,height",
+                            "-of","csv=p=0",video_path],capture_output=True,text=True).stdout.strip().split(",")
+        W, H = int(o[0]), int(o[1])
+    except Exception:
+        return None
+    if H < W:  # só vídeo em pé
+        return None
+    x, y = int(W * 0.69), int(H * 0.932)
+    w, h = min(W - x - 2, int(W * 0.285)), min(H - y - 2, int(H * 0.055))
+    return (x, y, w, h)
+
+
 def remover_marca_dagua(video_path, out_path="/tmp/kwai_sem_marca.mp4"):
+    filtros = []
     box = achar_marca_dagua(video_path)
-    if not box:
-        print("Marca d'água: nenhum @ fixo encontrado, sigo com o vídeo original.")
+    if box:
+        x, y, w, h = box
+        filtros.append(f"delogo=x={x}:y={y}:w={w}:h={h}")
+        print(f"Marca d'água @ encontrada em x={x} y={y} w={w} h={h}.")
+    else:
+        print("Marca d'água: nenhum @ fixo encontrado.")
+    ins = _caixa_inshot(video_path)
+    if ins:
+        x, y, w, h = ins
+        filtros.append(f"delogo=x={x}:y={y}:w={w}:h={h}")
+        print(f"Marca InShot: apagando o canto x={x} y={y} w={w} h={h}.")
+    if not filtros:
         return video_path
-    x, y, w, h = box
-    r = subprocess.run(["ffmpeg","-loglevel","error","-y","-i",video_path,"-vf",f"delogo=x={x}:y={y}:w={w}:h={h}",
+    r = subprocess.run(["ffmpeg","-loglevel","error","-y","-i",video_path,"-vf",",".join(filtros),
                         "-c:v","libx264","-preset","veryfast","-crf","18","-c:a","copy",out_path])
     if r.returncode != 0 or not os.path.exists(out_path):
         print("Marca d'água: falhou ao apagar, sigo com o vídeo original.")
         return video_path
-    print(f"Marca d'água @ apagada na área x={x} y={y} w={w} h={h}.")
     return out_path
 
 

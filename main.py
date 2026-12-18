@@ -646,7 +646,7 @@ ALTURA_TOPO = 380   # igual ao Short que mais viralizou: rapaz rindo em cima ocu
 ALTURA_FAIXA_REACAO = 210  # faixa BRANCA com o comentário em preto (estilo Homem de Ferro com dengue)
 
 
-REACAO_INICIO_SYNC = 1.9  # entra no meio do "Ôôô" (o rapaz já cantando)
+REACAO_INICIO_SYNC = 3.35  # pula o "Ôôô": entra direto no rapaz rindo (pedido do dono do canal)
 REACAO_CORTE_BANCADA = 3.8  # aqui o vídeo do rapaz corta pra bancada caindo na risada
 RISADA_MIN_VISIVEL = 2.5    # a bancada rindo precisa aparecer pelo menos isso
 EXTENSAO_MAX = 3.0          # se o meme acabar antes, congela o último quadro por até 3s

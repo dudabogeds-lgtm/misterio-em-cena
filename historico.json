@@ -88,7 +88,8 @@
     "5209407504385803000",
     "5208563081316378000",
     "5205748329388599000",
-    "5189704254913431000"
+    "5189704254913431000",
+    "5216444377918808000"
   ],
   "uploads_youtube": [
     {
@@ -442,6 +443,14 @@
       "titulo": "Mulher Papai Noel é a melhor 🤣",
       "falas": [],
       "data": "2026-12-18T00:54:00.543296"
+    },
+    {
+      "photo_id": "5216444377918808000",
+      "youtube_id": "DoNOoij2JTo",
+      "url": "https://youtube.com/shorts/DoNOoij2JTo",
+      "titulo": "CONFESSOU SEM NEM PERCEBER 🤣",
+      "falas": [],
+      "data": "2026-12-18T14:17:02.237005"
     }
   ],
   "descartados_crianca": [
@@ -507,7 +516,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

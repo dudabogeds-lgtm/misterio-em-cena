@@ -587,21 +587,67 @@ REACAO_FIM = 7.8      # e a bancada termina de rir aqui
 ALTURA_TOPO = 300   # rapaz rindo menor em cima, pra piada ficar bem grande na tela
 
 
+REACAO_INICIO_SYNC = 1.9  # entra no meio do "Ôôô" (o rapaz já cantando)
+REACAO_CORTE_BANCADA = 3.8  # aqui o vídeo do rapaz corta pra bancada caindo na risada
+RISADA_MIN_VISIVEL = 2.5    # a bancada rindo precisa aparecer pelo menos isso
+EXTENSAO_MAX = 3.0          # se o meme acabar antes, congela o último quadro por até 3s
+_FIM_REACAO = None          # fim da risada da bancada no vídeo final (protege do corte do loop)
+
+
 def achar_momento_risada(meme_path):
-    """Segundo em que o rapaz deve cair na risada: o clímax do próprio vídeo engraçado
-    (pico de som/risada original). Se não achar, usa 70% do vídeo."""
+    """Segundo em que o rapaz começa o 'Ôôô', calculado pra BANCADA cair na risada
+    logo depois do clímax/desfecho da piada (pico de som/risada original).
+    Se não achar o clímax, a risada da bancada cai no finalzinho do vídeo."""
     dur = obter_duracao_video(meme_path) or 8.0
     try:
         import narracao_ia
-        zona = narracao_ia.detectar_momento_engracado(meme_path, dica=None, inicio_min=max(1.0, dur * 0.5))  # só na parte final da piada
+        dica = None
+        try:  # segundo do desfecho que o Gemini apontou na checagem (assistindo e escutando o vídeo)
+            d = (seguranca_ia.ULTIMA_ANALISE or {}).get("momento_desfecho")
+            dica = max(0.5, min(float(d), dur - 0.3)) if d is not None else None
+        except Exception:
+            dica = None
+        print(f"Desfecho da piada segundo o Gemini: {dica if dica is not None else 'não informado'}")
+        zona = narracao_ia.detectar_momento_engracado(meme_path, dica=dica, inicio_min=max(1.0, min(dur * 0.4, (dica or dur) - 1.0)))
     except Exception as e:
         print(f"Aviso ao achar o clímax: {e}")
         zona = None
-    # o 'Ôôô' começa ~1s antes, pra gargalhada cair bem no clímax
-    t = (zona[0] - 1.0) if zona else dur * 0.7
-    t = max(dur * 0.45, min(t, dur - 1.5))
-    print(f"Rapaz rindo vai entrar em {t:.2f}s (clímax {'detectado' if zona else 'estimado'} de {dur:.1f}s).")
+    ate_bancada = REACAO_CORTE_BANCADA - REACAO_INICIO_SYNC
+    if zona:
+        t_bancada = zona[0] + 0.4  # bancada ri junto com a risada original da piada
+        if dica is not None:  # nunca ri ANTES da piada, nem atrasa demais depois dela
+            t_bancada = min(max(t_bancada, dica + 0.4), dica + 1.6)
+    elif dica is not None:
+        t_bancada = dica + 0.8
+    else:
+        t_bancada = dur - 1.2      # sem clímax claro: risada no finalzinho
+    t = max(0.5, t_bancada - ate_bancada)
+    print(f"Rapaz entra em {t:.2f}s e a bancada ri em {t + ate_bancada:.2f}s "
+          f"(clímax {'detectado em %.2fs' % zona[0] if zona else 'não detectado'}, vídeo de {dur:.1f}s).")
     return t
+
+
+def estender_final_para_risada(video_path, t_risada, out_path="/tmp/kwai_piada_estendida.mp4"):
+    """Se o meme acaba antes da bancada terminar de rir, congela o último quadro
+    (com o som do meme acabando) pra risada aparecer inteira. Devolve (video, duracao)."""
+    dur = obter_duracao_video(video_path) or 0.0
+    fim = t_risada + (REACAO_CORTE_BANCADA - REACAO_INICIO_SYNC) + RISADA_MIN_VISIVEL
+    extra = min(EXTENSAO_MAX, max(0.0, fim - dur))
+    if extra < 0.2:
+        return video_path, dur
+    try:
+        subprocess.run([
+            "ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
+            "-vf", f"tpad=stop_mode=clone:stop_duration={extra:.2f}",
+            "-af", "apad", "-t", f"{dur + extra:.2f}",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2", out_path
+        ], check=True, timeout=300)
+        print(f"Final congelado +{extra:.1f}s pra risada da bancada aparecer inteira.")
+        return out_path, dur + extra
+    except Exception as e:
+        print(f"Aviso ao estender o final ({e}). Seguindo sem estender.")
+        return video_path, dur
 
 
 def preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path="assets/reacao_rindo.mp4", out_path="/tmp/topo_reacao_sync.mp4"):
@@ -609,7 +655,7 @@ def preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path="asse
     no momento certo, solta o 'Ôôô' e cai na risada junto com a bancada."""
     t_parado = max(0.3, t_risada)
     t_reacao = max(0.5, duracao_total - t_parado)
-    trecho = min(t_reacao, REACAO_FIM - REACAO_INICIO)
+    trecho = min(t_reacao, REACAO_FIM - REACAO_INICIO_SYNC)
     still = "/tmp/reacao_still_sync.png"
     subprocess.run(["ffmpeg", "-y", "-ss", "0", "-i", reacao_path, "-vframes", "1", still],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
@@ -617,7 +663,7 @@ def preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path="asse
     subprocess.run([
         "ffmpeg", "-y",
         "-loop", "1", "-t", f"{t_parado:.2f}", "-i", still,
-        "-ss", f"{REACAO_INICIO:.2f}", "-t", f"{trecho:.2f}", "-i", reacao_path,
+        "-ss", f"{REACAO_INICIO_SYNC:.2f}", "-t", f"{trecho:.2f}", "-i", reacao_path,
         "-f", "lavfi", "-t", f"{t_parado:.2f}", "-i", "anullsrc=r=44100:cl=stereo",
         "-filter_complex",
         f"[0:v]{vf}[v0];[1:v]{vf}[v1];[v0][v1]concat=n=2:v=1:a=0,tpad=stop_mode=clone:stop_duration=30[v];"
@@ -649,12 +695,23 @@ def _filtro_layout_com_reacao(entrada_v, sufixo=""):
 
 # Risada do rapaz entra por baixo: sempre que o vídeo original tem fala/risada,
 # ela abaixa sozinha (sidechain), pra nunca atrapalhar a graça do vídeo original.
-_AUDIO_COM_REACAO = (
-    "[0:a]aresample=44100,aformat=channel_layouts=stereo,asplit=2[orig][sc];"
-    "[2:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.8[rir];"
-    "[rir][sc]sidechaincompress=threshold=0.03:ratio=10:attack=5:release=250[rir_d];"
-    "[orig][rir_d]amix=inputs=2:duration=first:normalize=0[a]"
-)
+_T_SILENCIA_ORIGINAL = None  # a partir daqui o som original some e só a bancada ri
+
+
+def _audio_com_reacao(t_mudo=None):
+    """Antes do desfecho: som original (fala da piada) e o 'Ôôô' do rapaz por baixo.
+    No desfecho: a risada ORIGINAL do vídeo some e fica só a risada da bancada, ALTA."""
+    mudo = f",volume=0:enable='gte(t,{t_mudo:.2f})'" if t_mudo is not None else ""
+    reforco = f",volume=2.8:enable='gte(t,{t_mudo:.2f})'" if t_mudo is not None else ""  # bancada rindo BEM alto
+    return (
+        f"[0:a]aresample=44100,aformat=channel_layouts=stereo{mudo},asplit=2[orig][sc];"
+        f"[2:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.6{reforco}[rir];"
+        "[rir][sc]sidechaincompress=threshold=0.03:ratio=10:attack=5:release=250[rir_d];"
+        "[orig][rir_d]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+    )
+
+
+_AUDIO_COM_REACAO = _audio_com_reacao(None)
 
 
 # ---- Apagar o @ (marca d'água) dos vídeos da 2ª conta ----
@@ -742,7 +799,12 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     topo_sync = None
     if com_reacao and os.path.exists(reacao_path):
         try:
+            global _FIM_REACAO
             t_risada = achar_momento_risada(input_path)
+            input_path, duracao_total = estender_final_para_risada(input_path, t_risada)
+            global _T_SILENCIA_ORIGINAL
+            _T_SILENCIA_ORIGINAL = t_risada + (REACAO_CORTE_BANCADA - REACAO_INICIO_SYNC) - 0.1
+            _FIM_REACAO = min(duracao_total, t_risada + (REACAO_CORTE_BANCADA - REACAO_INICIO_SYNC) + RISADA_MIN_VISIVEL)
             topo_sync = preparar_topo_reacao_sincronizada(duracao_total, t_risada, reacao_path)
         except Exception as e_top:
             print(f"Aviso: não consegui montar o rapaz rindo ({e_top}). Seguindo sem ele.")
@@ -750,7 +812,7 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
 
     if topo_sync:
         print("Layout com o rapaz rindo em cima (igual à 1ª conta), sincronizado com o clímax.")
-        filtro_main = _filtro_layout_com_reacao(entrada_v) + ";" + _AUDIO_COM_REACAO
+        filtro_main = _filtro_layout_com_reacao(entrada_v) + ";" + _audio_com_reacao(_T_SILENCIA_ORIGINAL)
         subprocess.run(["ffmpeg", "-y", "-i", input_path, "-i", banner_path, "-i", topo_sync,
                         "-filter_complex", filtro_main, "-map", "[v]", "-map", "[a]", "-t", f"{duracao_total:.2f}"] + comum_saida +
                        ["-map_metadata", "-1", "-map_chapters", "-1", "/tmp/seg_main_final.mp4"], check=True)
@@ -1649,7 +1711,8 @@ def main():
               "Vou postar o vídeo sem narração mesmo, com a risada original reforçada.")
         final_path = narracao_ia.preparar_sem_narracao(final_path)
     # Loop: acaba logo depois do desfecho e emenda no gancho do começo (mais replays)
-    final_path = narracao_ia.cortar_para_loop(final_path)
+    # nunca corta antes da bancada terminar de rir (o rapaz da 1ª conta)
+    final_path = narracao_ia.cortar_para_loop(final_path, dur_minima=max(8.0, (_FIM_REACAO or 0) + 0.3) if _com_reacao else 8.0)
     final_path, musica_usada = narracao_ia.aplicar_musica(final_path, historico=historico)
     if musica_usada:
         historico.setdefault("musicas_usadas", []).append(musica_usada)

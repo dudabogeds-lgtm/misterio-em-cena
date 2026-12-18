@@ -289,6 +289,64 @@ def detectar_linha_divisoria(video_path):
         return None
 
 
+def criar_faixa_branca_viral(texto, out_path="/tmp/banner_overlay.png", width=720, height=210):
+    """Faixa no estilo do Short que mais viralizou no canal (Homem de Ferro com dengue, 336 mil):
+    fundo BRANCO, comentário em primeira pessoa em PRETO e negrito, frase normal (não caixa alta),
+    até 2 linhas, e 3 emojis de risada embaixo. Ex.: 'Eu no lugar dele já tinha caído fora desse evento.'"""
+    from PIL import Image, ImageDraw, ImageFont
+    import textwrap
+    texto = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", html_lib.unescape(texto or "")).strip()
+    texto = " ".join(texto.split()) or "Olha isso"
+    if texto.isupper():
+        texto = texto.capitalize()
+    texto = texto[0].upper() + texto[1:]
+    if texto[-1] not in ".!?":
+        texto += "."
+    img = Image.new("RGBA", (width, height), (255, 255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    font_path = None
+    for fp in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+               "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+               "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf"]:
+        if os.path.exists(fp):
+            font_path = fp
+            break
+    emoji = None
+    for ep in ["assets/emoji_gargalhando.png", "assets/emoji_rindo.png"]:
+        if os.path.exists(ep):
+            try:
+                emoji = Image.open(ep).convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
+                break
+            except Exception:
+                pass
+    area_w = width - 40
+    alt_emoji = 58 if emoji else 0
+    for tam in [44, 40, 37, 34, 31, 28, 25]:
+        font = ImageFont.truetype(font_path, tam) if font_path else ImageFont.load_default()
+        ok = False
+        for larg in range(40, 10, -1):
+            linhas = textwrap.wrap(texto, width=larg)
+            if len(linhas) <= 2 and all(draw.textbbox((0, 0), l, font=font)[2] <= area_w for l in linhas):
+                ok = True
+                break
+        alt_linha = draw.textbbox((0, 0), "ÁGJ", font=font)[3]
+        if ok and len(linhas) * (alt_linha + 6) + alt_emoji <= height - 16:
+            break
+    alt_linha = draw.textbbox((0, 0), "ÁGJ", font=font)[3]
+    total_h = len(linhas[:2]) * (alt_linha + 6) + alt_emoji
+    y = (height - total_h) // 2
+    for l in linhas[:2]:
+        w = draw.textbbox((0, 0), l, font=font)[2]
+        draw.text(((width - w) // 2, y), l, font=font, fill=(0, 0, 0, 255))
+        y += alt_linha + 6
+    if emoji:
+        x0 = (width - 3 * 54) // 2
+        for i in range(3):
+            img.paste(emoji, (x0 + i * 54, y + 2), emoji)
+    img.save(out_path)
+    return out_path
+
+
 def criar_faixa_central(texto_principal, subtitulo="", out_path="/tmp/banner_overlay.png", width=720, height=110):
     """
     Faixa no MESMO PADRÃO dos Shorts que viralizaram no canal:
@@ -584,7 +642,8 @@ def _filtro_layout_sem_reacao(entrada_v, dur, sufixo=""):
 PERFIS_COM_REACAO = {"nandoluquinhaoficial"}  # contas que ganham o rapaz rindo em cima (igual a 1ª conta)
 REACAO_INICIO = 0.7   # no reacao_rindo.mp4 o rapaz começa o "Ôôô" aqui
 REACAO_FIM = 7.8      # e a bancada termina de rir aqui
-ALTURA_TOPO = 300   # rapaz rindo menor em cima, pra piada ficar bem grande na tela
+ALTURA_TOPO = 380   # igual ao Short que mais viralizou: rapaz rindo em cima ocupando ~30% da tela
+ALTURA_FAIXA_REACAO = 210  # faixa BRANCA com o comentário em preto (estilo Homem de Ferro com dengue)
 
 
 REACAO_INICIO_SYNC = 1.9  # entra no meio do "Ôôô" (o rapaz já cantando)
@@ -681,12 +740,12 @@ def _filtro_layout_com_reacao(entrada_v, sufixo=""):
     """Fundo BRANCO, rapaz rindo em cima, faixa no meio e o vídeo engraçado embaixo."""
     s = sufixo
     y_faixa = ALTURA_TOPO
-    y_meme = ALTURA_TOPO + 100
+    y_meme = ALTURA_TOPO + ALTURA_FAIXA_REACAO
     alt_meme = 1280 - y_meme
     return (
         f"{entrada_v}split[v_fg{s}][v_bg{s}];"
         f"[v_bg{s}]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill[bg{s}];"
-        f"[v_fg{s}]scale=720:{alt_meme}:force_original_aspect_ratio=decrease[fg{s}];"
+        f"[v_fg{s}]scale=720:{alt_meme}:force_original_aspect_ratio=increase,crop=720:{alt_meme}:(iw-720)/2:(ih-{alt_meme})*0.4[fg{s}];"  # meme ocupa a largura toda, igual aos que viralizaram
         f"[bg{s}][fg{s}]overlay=(W-w)/2:{y_meme}+({alt_meme}-h)/2[b1{s}];"
         f"[b1{s}][2:v]overlay=0:0[b2{s}];"
         f"[b2{s}][1:v]overlay=0:{y_faixa}[v]"
@@ -791,7 +850,10 @@ def editar_video_shorts(input_path, output_path="/tmp/kwai_shorts.mp4", texto_pr
     entrada_v = f"[0:v]{crop_filter}[v_clean];[v_clean]" if crop_filter else "[0:v]"
 
     banner_path = "/tmp/banner_overlay.png"
-    criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=100)
+    if com_reacao and os.path.exists(reacao_path):
+        criar_faixa_branca_viral(texto_principal, out_path=banner_path, width=720, height=ALTURA_FAIXA_REACAO)
+    else:
+        criar_faixa_central(texto_principal, subtitulo, out_path=banner_path, width=720, height=100)
 
     comum_saida = ["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
                    "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"]
@@ -1044,8 +1106,9 @@ def gerar_titulo_com_gemini(video_path, titulos_anteriores=None):
             "Pode ser caixa alta se for frase curta de impacto. NUNCA comece com 'Mano', 'Esse', 'Ele' ou 'Quando'. "
             "Termine com UM emoji, variando (😂 🤣 💀 😭 😅). Específico deste vídeo, nada genérico como 'tente não rir'. "
             "Sem pergunta, sem hashtag.\n"
-            "2) 'faixa': comentário bem curto e engraçado sobre a cena (até 26 caracteres) para a faixa do vídeo. "
-            "Sem emoji.\n"
+            "2) 'faixa': comentário engraçado em PRIMEIRA PESSOA, como quem assistiu e comenta a cena, de 30 a 60 caracteres, "
+            "frase normal (NÃO caixa alta). Igual ao Short que mais viralizou no canal: 'Eu no lugar dele já tinha caído fora desse evento.' "
+            "Outros jeitos: 'Eu teria saído correndo na mesma hora.', 'Se fosse comigo eu não voltava mais.' Específico desta cena. Sem emoji.\n"
             "3) 'descricao': 2 frases curtas e engraçadas contando o que acontece NESTE vídeo (o que as pessoas fazem e falam), "
             "pra descrição do YouTube. Específico desta cena, nada genérico, sem hashtag.\n"
             "4) 'tags': lista de 5 palavras-chave curtas sobre o assunto DESTE vídeo (ex.: 'dentadura', 'entrevista na rua').\n"

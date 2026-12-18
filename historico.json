@@ -89,7 +89,8 @@
     "5208563081316378000",
     "5205748329388599000",
     "5189704254913431000",
-    "5216444377918808000"
+    "5216444377918808000",
+    "5246280728170276000"
   ],
   "uploads_youtube": [
     {
@@ -451,6 +452,14 @@
       "titulo": "CONFESSOU SEM NEM PERCEBER 🤣",
       "falas": [],
       "data": "2026-12-18T14:17:02.237005"
+    },
+    {
+      "photo_id": "5246280728170276000",
+      "youtube_id": "ZjzbSh4hnig",
+      "url": "https://youtube.com/shorts/ZjzbSh4hnig",
+      "titulo": "CORAGEM NÃO FALTOU NESSA HORA 🤣",
+      "falas": [],
+      "data": "2026-12-18T19:26:29.904404"
     }
   ],
   "descartados_crianca": [
@@ -517,7 +526,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

@@ -90,7 +90,9 @@
     "5205748329388599000",
     "5189704254913431000",
     "5216444377918808000",
-    "5246280728170276000"
+    "5246280728170276000",
+    "5191393105614499000",
+    "5233895829675420000"
   ],
   "uploads_youtube": [
     {
@@ -460,6 +462,14 @@
       "titulo": "CORAGEM NÃO FALTOU NESSA HORA 🤣",
       "falas": [],
       "data": "2026-12-18T19:26:29.904404"
+    },
+    {
+      "photo_id": "5233895829675420000",
+      "youtube_id": "v6kqRv8V5GA",
+      "url": "https://youtube.com/shorts/v6kqRv8V5GA",
+      "titulo": "ENDEREÇO SUSPEITO DEMAIS 💀",
+      "falas": [],
+      "data": "2026-12-19T01:21:55.023064"
     }
   ],
   "descartados_crianca": [
@@ -502,6 +512,11 @@
       "photo_id": "5209407504385803000",
       "motivo": "Rosto de criança detectado (Idade estimada: 5 anos)",
       "timestamp": "2026-12-17T16:46:32.353677"
+    },
+    {
+      "photo_id": "5191393105614499000",
+      "motivo": "Gemini: Garota entrevistada aparenta ser adolescente menor de idade",
+      "timestamp": "2026-12-19T01:12:39.178670"
     }
   ],
   "liberados_manual": [
@@ -527,7 +542,8 @@
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

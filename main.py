@@ -761,12 +761,15 @@ def _audio_com_reacao(t_mudo=None):
     """Antes do desfecho: som original (fala da piada) e o 'Ôôô' do rapaz por baixo.
     No desfecho: a risada ORIGINAL do vídeo some e fica só a risada da bancada, ALTA."""
     mudo = f",volume=0:enable='gte(t,{t_mudo:.2f})'" if t_mudo is not None else ""
-    reforco = f",volume=2.8:enable='gte(t,{t_mudo:.2f})'" if t_mudo is not None else ""  # bancada rindo BEM alto
+    # Risada ALTA e LIMPA: antes era volume x4,5 batendo no limitador, o que fazia o final chiar.
+    # Agora: tira ronco e chiado (highpass/lowpass/afftdn) e sobe com compressor, sem estourar.
+    limpa = ("highpass=f=90,lowpass=f=11000,afftdn=nf=-40,"
+             "acompressor=threshold=0.04:ratio=8:attack=3:release=120:makeup=5,volume=1.6")
     return (
         f"[0:a]aresample=44100,aformat=channel_layouts=stereo{mudo},asplit=2[orig][sc];"
-        f"[2:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.6{reforco}[rir];"
+        f"[2:a]aresample=44100,aformat=channel_layouts=stereo,{limpa}[rir];"
         "[rir][sc]sidechaincompress=threshold=0.03:ratio=10:attack=5:release=250[rir_d];"
-        "[orig][rir_d]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+        "[orig][rir_d]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:attack=5:release=80[a]"
     )
 
 

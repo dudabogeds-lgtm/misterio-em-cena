@@ -530,7 +530,7 @@ def normalizar_volume(video_path, out_path="/tmp/kwai_shorts_volume.mp4"):
     try:
         dur = _dur(video_path)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
-                        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100",
+                        "-af", f"loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100,afade=t=out:st={max(0.0, dur - 0.3):.3f}:d=0.3",  # final sem estalo/chiado
                         "-map", "0:v", "-map", "0:a", "-c:v", "copy",
                         "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
                         "-t", f"{dur:.3f}", out_path], check=True, timeout=300)

@@ -93,7 +93,8 @@
     "5246280728170276000",
     "5191393105614499000",
     "5233895829675420000",
-    "5208281605160986000"
+    "5208281605160986000",
+    "5208281603412237000"
   ],
   "uploads_youtube": [
     {
@@ -479,6 +480,14 @@
       "titulo": "PEDIDO DE NATAL DESESPERADO 🤣",
       "falas": [],
       "data": "2026-12-19T08:16:20.674009"
+    },
+    {
+      "photo_id": "5208281603412237000",
+      "youtube_id": "o5WrH8C7nDs",
+      "url": "https://youtube.com/shorts/o5WrH8C7nDs",
+      "titulo": "A PERGUNTA FOI DIRETA DEMAIS 🤣",
+      "falas": [],
+      "data": "2026-12-19T14:29:44.607439"
     }
   ],
   "descartados_crianca": [
@@ -553,7 +562,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

@@ -95,7 +95,8 @@
     "5233895829675420000",
     "5208281605160986000",
     "5208281603412237000",
-    "5233614351471445000"
+    "5233614351471445000",
+    "5213629631784624000"
   ],
   "uploads_youtube": [
     {
@@ -497,6 +498,14 @@
       "titulo": "CAIU NA PEGADINHA CERTINHO 🤣",
       "falas": [],
       "data": "2026-12-20T00:41:51.726970"
+    },
+    {
+      "photo_id": "5213629631784624000",
+      "youtube_id": "NL4r9ZvVpDo",
+      "url": "https://youtube.com/shorts/NL4r9ZvVpDo",
+      "titulo": "ALÇA DE BOQUINHA NÃO DÁ 💀",
+      "falas": [],
+      "data": "2026-12-20T06:48:29.545159"
     }
   ],
   "descartados_crianca": [
@@ -573,7 +582,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

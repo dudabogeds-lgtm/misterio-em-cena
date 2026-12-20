@@ -96,7 +96,8 @@
     "5208281605160986000",
     "5208281603412237000",
     "5233614351471445000",
-    "5213629631784624000"
+    "5213629631784624000",
+    "5257539725210914000"
   ],
   "uploads_youtube": [
     {
@@ -506,6 +507,14 @@
       "titulo": "ALÇA DE BOQUINHA NÃO DÁ 💀",
       "falas": [],
       "data": "2026-12-20T06:48:29.545159"
+    },
+    {
+      "photo_id": "5257539725210914000",
+      "youtube_id": "6LLfba8Lzow",
+      "url": "https://youtube.com/shorts/6LLfba8Lzow",
+      "titulo": "ENTENDEU TUDO ERRADO NA ENTREVISTA 🤣",
+      "falas": [],
+      "data": "2026-12-20T13:39:44.369021"
     }
   ],
   "descartados_crianca": [
@@ -583,7 +592,8 @@
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

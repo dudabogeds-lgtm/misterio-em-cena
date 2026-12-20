@@ -94,7 +94,8 @@
     "5191393105614499000",
     "5233895829675420000",
     "5208281605160986000",
-    "5208281603412237000"
+    "5208281603412237000",
+    "5233614351471445000"
   ],
   "uploads_youtube": [
     {
@@ -488,6 +489,14 @@
       "titulo": "A PERGUNTA FOI DIRETA DEMAIS 🤣",
       "falas": [],
       "data": "2026-12-19T14:29:44.607439"
+    },
+    {
+      "photo_id": "5233614351471445000",
+      "youtube_id": "4sAYIAMXKhM",
+      "url": "https://youtube.com/shorts/4sAYIAMXKhM",
+      "titulo": "CAIU NA PEGADINHA CERTINHO 🤣",
+      "falas": [],
+      "data": "2026-12-20T00:41:51.726970"
     }
   ],
   "descartados_crianca": [
@@ -563,7 +572,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

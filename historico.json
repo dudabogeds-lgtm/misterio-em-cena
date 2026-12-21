@@ -97,7 +97,12 @@
     "5208281603412237000",
     "5233614351471445000",
     "5213629631784624000",
-    "5257539725210914000"
+    "5257539725210914000",
+    "5228547804957361000",
+    "5225170105048534000",
+    "5231925502882689000",
+    "5202933579103151000",
+    "5229955179034690000"
   ],
   "uploads_youtube": [
     {
@@ -515,6 +520,14 @@
       "titulo": "ENTENDEU TUDO ERRADO NA ENTREVISTA 🤣",
       "falas": [],
       "data": "2026-12-20T13:39:44.369021"
+    },
+    {
+      "photo_id": "5229955179034690000",
+      "youtube_id": "YVNhU16E4yw",
+      "url": "https://youtube.com/shorts/YVNhU16E4yw",
+      "titulo": "PREFERÊNCIA MUITO SUSPEITA 💀",
+      "falas": [],
+      "data": "2026-12-21T01:09:43.026144"
     }
   ],
   "descartados_crianca": [
@@ -562,6 +575,26 @@
       "photo_id": "5191393105614499000",
       "motivo": "Gemini: Garota entrevistada aparenta ser adolescente menor de idade",
       "timestamp": "2026-12-19T01:12:39.178670"
+    },
+    {
+      "photo_id": "5228547804957361000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 11 anos)",
+      "timestamp": "2026-12-21T01:02:53.453764"
+    },
+    {
+      "photo_id": "5225170105048534000",
+      "motivo": "Rosto de criança detectado (Idade estimada: 13 anos)",
+      "timestamp": "2026-12-21T01:02:56.505184"
+    },
+    {
+      "photo_id": "5231925502882689000",
+      "motivo": "Gemini: Aparecem jovens que parecem ser menores de idade no vídeo",
+      "timestamp": "2026-12-21T01:03:13.179935"
+    },
+    {
+      "photo_id": "5202933579103151000",
+      "motivo": "Gemini: Os jovens entrevistados parecem ser menores de idade.",
+      "timestamp": "2026-12-21T01:03:50.697937"
     }
   ],
   "liberados_manual": [
@@ -593,7 +626,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

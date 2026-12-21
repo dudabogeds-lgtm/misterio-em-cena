@@ -102,7 +102,8 @@
     "5225170105048534000",
     "5231925502882689000",
     "5202933579103151000",
-    "5229955179034690000"
+    "5229955179034690000",
+    "5255287924722661000"
   ],
   "uploads_youtube": [
     {
@@ -528,6 +529,14 @@
       "titulo": "PREFERÊNCIA MUITO SUSPEITA 💀",
       "falas": [],
       "data": "2026-12-21T01:09:43.026144"
+    },
+    {
+      "photo_id": "5255287924722661000",
+      "youtube_id": "UEHE8do5SEE",
+      "url": "https://youtube.com/shorts/UEHE8do5SEE",
+      "titulo": "FOI TROLAR E TOMOU DE VOLTA 💀",
+      "falas": [],
+      "data": "2026-12-21T19:20:34.979301"
     }
   ],
   "descartados_crianca": [
@@ -627,7 +636,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

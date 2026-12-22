@@ -105,7 +105,8 @@
     "5229955179034690000",
     "5255287924722661000",
     "5231362554626681000",
-    "5228547801758178000"
+    "5228547801758178000",
+    "5206874231620333000"
   ],
   "uploads_youtube": [
     {
@@ -555,6 +556,14 @@
       "titulo": "CAIU NO TROCADILHO AO VIVO 🤣",
       "falas": [],
       "data": "2026-12-22T17:05:16.293311"
+    },
+    {
+      "photo_id": "5206874231620333000",
+      "youtube_id": "yolSfIMlomQ",
+      "url": "https://youtube.com/shorts/yolSfIMlomQ",
+      "titulo": "HISTÓRIA MEIO SUSPEITA 💀",
+      "falas": [],
+      "data": "2026-12-22T20:48:09.584688"
     }
   ],
   "descartados_crianca": [
@@ -638,7 +647,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
@@ -657,7 +665,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

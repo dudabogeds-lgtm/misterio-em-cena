@@ -103,7 +103,8 @@
     "5231925502882689000",
     "5202933579103151000",
     "5229955179034690000",
-    "5255287924722661000"
+    "5255287924722661000",
+    "5231362554626681000"
   ],
   "uploads_youtube": [
     {
@@ -537,6 +538,14 @@
       "titulo": "FOI TROLAR E TOMOU DE VOLTA 💀",
       "falas": [],
       "data": "2026-12-21T19:20:34.979301"
+    },
+    {
+      "photo_id": "5231362554626681000",
+      "youtube_id": "axK5nsYxfVU",
+      "url": "https://youtube.com/shorts/axK5nsYxfVU",
+      "titulo": "SORRIU NA HORA ERRADA 🤣",
+      "falas": [],
+      "data": "2026-12-22T01:44:50.545338"
     }
   ],
   "descartados_crianca": [
@@ -637,7 +646,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

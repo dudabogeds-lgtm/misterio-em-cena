@@ -104,7 +104,8 @@
     "5202933579103151000",
     "5229955179034690000",
     "5255287924722661000",
-    "5231362554626681000"
+    "5231362554626681000",
+    "5228547801758178000"
   ],
   "uploads_youtube": [
     {
@@ -546,6 +547,14 @@
       "titulo": "SORRIU NA HORA ERRADA 🤣",
       "falas": [],
       "data": "2026-12-22T01:44:50.545338"
+    },
+    {
+      "photo_id": "5228547801758178000",
+      "youtube_id": "TeswBoqFhZ8",
+      "url": "https://youtube.com/shorts/TeswBoqFhZ8",
+      "titulo": "CAIU NO TROCADILHO AO VIVO 🤣",
+      "falas": [],
+      "data": "2026-12-22T17:05:16.293311"
     }
   ],
   "descartados_crianca": [
@@ -647,7 +656,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

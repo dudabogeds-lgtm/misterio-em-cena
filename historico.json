@@ -107,7 +107,8 @@
     "5231362554626681000",
     "5228547801758178000",
     "5206874231620333000",
-    "5236429100999905000"
+    "5236429100999905000",
+    "5243465976332691000"
   ],
   "uploads_youtube": [
     {
@@ -573,6 +574,14 @@
       "titulo": "PREFERIU LINGUIÇA AO VIVO 🤣",
       "falas": [],
       "data": "2026-12-23T02:04:23.265632"
+    },
+    {
+      "photo_id": "5243465976332691000",
+      "youtube_id": "d2DVvYA3Xxg",
+      "url": "https://youtube.com/shorts/d2DVvYA3Xxg",
+      "titulo": "RESPOSTA MAIS SUSPEITA DO DIA 🤣",
+      "falas": [],
+      "data": "2026-12-23T18:03:27.320434"
     }
   ],
   "descartados_crianca": [
@@ -656,7 +665,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
@@ -675,7 +683,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

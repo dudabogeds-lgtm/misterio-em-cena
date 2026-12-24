@@ -111,7 +111,8 @@
     "5243465976332691000",
     "5254443499892037000",
     "5251910225856701000",
-    "5210814879362444000"
+    "5210814879362444000",
+    "5204059478981808000"
   ],
   "uploads_youtube": [
     {
@@ -609,6 +610,14 @@
       "titulo": "DESCOBRIU QUE É A OUTRA 🤣",
       "falas": [],
       "data": "2026-12-24T19:03:54.282857"
+    },
+    {
+      "photo_id": "5204059478981808000",
+      "youtube_id": "ckmY84kmBcE",
+      "url": "https://youtube.com/shorts/ckmY84kmBcE",
+      "titulo": "VÍCIO MAIS SINCERO DO MUNDO 🤣",
+      "falas": [],
+      "data": "2026-12-24T23:40:19.726320"
     }
   ],
   "descartados_crianca": [
@@ -692,7 +701,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
@@ -711,7 +719,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

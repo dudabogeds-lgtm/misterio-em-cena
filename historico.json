@@ -109,7 +109,8 @@
     "5206874231620333000",
     "5236429100999905000",
     "5243465976332691000",
-    "5254443499892037000"
+    "5254443499892037000",
+    "5251910225856701000"
   ],
   "uploads_youtube": [
     {
@@ -591,6 +592,14 @@
       "titulo": "ENTREGOU O APELIDO DO AMIGO 🤣",
       "falas": [],
       "data": "2026-12-23T23:23:50.896828"
+    },
+    {
+      "photo_id": "5251910225856701000",
+      "youtube_id": "8KjHF-9VNJY",
+      "url": "https://youtube.com/shorts/8KjHF-9VNJY",
+      "titulo": "ACEITOU A PROPOSTA NA HORA 🤣",
+      "falas": [],
+      "data": "2026-12-24T11:49:01.102716"
     }
   ],
   "descartados_crianca": [
@@ -674,7 +683,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
@@ -693,7 +701,8 @@
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_3.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

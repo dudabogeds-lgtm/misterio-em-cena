@@ -110,7 +110,8 @@
     "5236429100999905000",
     "5243465976332691000",
     "5254443499892037000",
-    "5251910225856701000"
+    "5251910225856701000",
+    "5210814879362444000"
   ],
   "uploads_youtube": [
     {
@@ -600,6 +601,14 @@
       "titulo": "ACEITOU A PROPOSTA NA HORA 🤣",
       "falas": [],
       "data": "2026-12-24T11:49:01.102716"
+    },
+    {
+      "photo_id": "5210814879362444000",
+      "youtube_id": "N86gnbSoRPA",
+      "url": "https://youtube.com/shorts/N86gnbSoRPA",
+      "titulo": "DESCOBRIU QUE É A OUTRA 🤣",
+      "falas": [],
+      "data": "2026-12-24T19:03:54.282857"
     }
   ],
   "descartados_crianca": [
@@ -683,7 +692,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
@@ -702,7 +710,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

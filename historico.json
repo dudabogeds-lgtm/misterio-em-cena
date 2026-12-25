@@ -113,7 +113,8 @@
     "5251910225856701000",
     "5210814879362444000",
     "5204059478981808000",
-    "5191674583412937000"
+    "5191674583412937000",
+    "5240932703361169000"
   ],
   "uploads_youtube": [
     {
@@ -627,6 +628,14 @@
       "titulo": "PULA SEM PENSAR DUAS VEZES 🤣",
       "falas": [],
       "data": "2026-12-25T14:59:36.294129"
+    },
+    {
+      "photo_id": "5240932703361169000",
+      "youtube_id": "YkOUEfLdKIU",
+      "url": "https://youtube.com/shorts/YkOUEfLdKIU",
+      "titulo": "RESPOSTA SINCERA DEMAIS 🤣",
+      "falas": [],
+      "data": "2026-12-25T20:25:17.889595"
     }
   ],
   "descartados_crianca": [
@@ -710,7 +719,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
@@ -729,7 +737,8 @@
     "musica_divertida_3.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

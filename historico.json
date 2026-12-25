@@ -112,7 +112,8 @@
     "5254443499892037000",
     "5251910225856701000",
     "5210814879362444000",
-    "5204059478981808000"
+    "5204059478981808000",
+    "5191674583412937000"
   ],
   "uploads_youtube": [
     {
@@ -618,6 +619,14 @@
       "titulo": "VÍCIO MAIS SINCERO DO MUNDO 🤣",
       "falas": [],
       "data": "2026-12-24T23:40:19.726320"
+    },
+    {
+      "photo_id": "5191674583412937000",
+      "youtube_id": "S6WH1fwImaA",
+      "url": "https://youtube.com/shorts/S6WH1fwImaA",
+      "titulo": "PULA SEM PENSAR DUAS VEZES 🤣",
+      "falas": [],
+      "data": "2026-12-25T14:59:36.294129"
     }
   ],
   "descartados_crianca": [
@@ -701,7 +710,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
@@ -720,7 +728,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_3.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

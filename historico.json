@@ -116,7 +116,8 @@
     "5191674583412937000",
     "5240932703361169000",
     "5221229453952002000",
-    "5259510052263899000"
+    "5259510052263899000",
+    "5196178182947928000"
   ],
   "uploads_youtube": [
     {
@@ -731,6 +732,11 @@
       "photo_id": "5204903904431836000",
       "motivo": "música com direitos (Aproveita - Clayton & Romário) e a graça depende do som",
       "timestamp": "2026-12-15T11:50:13.733963"
+    },
+    {
+      "photo_id": "5196178182947928000",
+      "motivo": "TV/filme/novela/esporte: Trecho de entrevista de transmissão esportiva com marcas d'água de terceiros.",
+      "timestamp": "2026-12-26T19:32:33.158954"
     }
   ],
   "liberados_direitos_manual": [

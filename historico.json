@@ -115,7 +115,8 @@
     "5204059478981808000",
     "5191674583412937000",
     "5240932703361169000",
-    "5221229453952002000"
+    "5221229453952002000",
+    "5259510052263899000"
   ],
   "uploads_youtube": [
     {
@@ -645,6 +646,14 @@
       "titulo": "LITRAÇO SOU EU LÁ ELE 🤣",
       "falas": [],
       "data": "2026-12-26T01:28:14.170362"
+    },
+    {
+      "photo_id": "5259510052263899000",
+      "youtube_id": "qGhwizbAOZs",
+      "url": "https://youtube.com/shorts/qGhwizbAOZs",
+      "titulo": "NÃO PERDOA NEM O AMIGO 🤣",
+      "falas": [],
+      "data": "2026-12-26T15:03:55.328538"
     }
   ],
   "descartados_crianca": [
@@ -728,7 +737,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
@@ -747,7 +755,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

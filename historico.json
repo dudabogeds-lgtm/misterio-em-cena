@@ -114,7 +114,8 @@
     "5210814879362444000",
     "5204059478981808000",
     "5191674583412937000",
-    "5240932703361169000"
+    "5240932703361169000",
+    "5221229453952002000"
   ],
   "uploads_youtube": [
     {
@@ -636,6 +637,14 @@
       "titulo": "RESPOSTA SINCERA DEMAIS 🤣",
       "falas": [],
       "data": "2026-12-25T20:25:17.889595"
+    },
+    {
+      "photo_id": "5221229453952002000",
+      "youtube_id": "FGBNn5K9pNw",
+      "url": "https://youtube.com/shorts/FGBNn5K9pNw",
+      "titulo": "LITRAÇO SOU EU LÁ ELE 🤣",
+      "falas": [],
+      "data": "2026-12-26T01:28:14.170362"
     }
   ],
   "descartados_crianca": [
@@ -719,7 +728,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_2.mp3",
@@ -738,7 +746,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

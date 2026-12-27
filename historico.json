@@ -119,7 +119,8 @@
     "5259510052263899000",
     "5196178182947928000",
     "5241214177499561000",
-    "5192519008068404000"
+    "5192519008068404000",
+    "5238680903836043000"
   ],
   "uploads_youtube": [
     {
@@ -673,6 +674,14 @@
       "titulo": "TOMOU A PIADA DA GI NA CARA 🤣",
       "falas": [],
       "data": "2026-12-27T06:13:10.341921"
+    },
+    {
+      "photo_id": "5238680903836043000",
+      "youtube_id": "IuWWIEhsFpE",
+      "url": "https://youtube.com/shorts/IuWWIEhsFpE",
+      "titulo": "TOMOU UM LÁ ELE AO VIVO 🤣",
+      "falas": [],
+      "data": "2026-12-27T19:00:59.763037"
     }
   ],
   "descartados_crianca": [
@@ -761,7 +770,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
@@ -780,7 +788,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

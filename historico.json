@@ -118,7 +118,8 @@
     "5221229453952002000",
     "5259510052263899000",
     "5196178182947928000",
-    "5241214177499561000"
+    "5241214177499561000",
+    "5192519008068404000"
   ],
   "uploads_youtube": [
     {
@@ -664,6 +665,14 @@
       "titulo": "GOSTA DE UMA CHIBATINHA 💀",
       "falas": [],
       "data": "2026-12-26T23:58:02.870317"
+    },
+    {
+      "photo_id": "5192519008068404000",
+      "youtube_id": "UYJkX4ee3bY",
+      "url": "https://youtube.com/shorts/UYJkX4ee3bY",
+      "titulo": "TOMOU A PIADA DA GI NA CARA 🤣",
+      "falas": [],
+      "data": "2026-12-27T06:13:10.341921"
     }
   ],
   "descartados_crianca": [
@@ -752,7 +761,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
@@ -771,7 +779,8 @@
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_3.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

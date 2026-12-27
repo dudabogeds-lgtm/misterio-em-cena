@@ -120,7 +120,8 @@
     "5196178182947928000",
     "5241214177499561000",
     "5192519008068404000",
-    "5238680903836043000"
+    "5238680903836043000",
+    "5206874232070536000"
   ],
   "uploads_youtube": [
     {
@@ -682,6 +683,14 @@
       "titulo": "TOMOU UM LÁ ELE AO VIVO 🤣",
       "falas": [],
       "data": "2026-12-27T19:00:59.763037"
+    },
+    {
+      "photo_id": "5206874232070536000",
+      "youtube_id": "w9jXWbM8bo8",
+      "url": "https://youtube.com/shorts/w9jXWbM8bo8",
+      "titulo": "CONFISSÃO AO VIVO SEM FILTRO 🤣",
+      "falas": [],
+      "data": "2026-12-27T23:05:19.722225"
     }
   ],
   "descartados_crianca": [
@@ -770,7 +779,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
@@ -789,7 +797,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

@@ -123,7 +123,8 @@
     "5238680903836043000",
     "5206874232070536000",
     "5250784325361252000",
-    "5190267206471838000"
+    "5190267206471838000",
+    "5195333758047914000"
   ],
   "uploads_youtube": [
     {
@@ -701,6 +702,14 @@
       "titulo": "PERGUNTA COM DUPLO SENTIDO 🤣",
       "falas": [],
       "data": "2026-12-29T00:03:19.977274"
+    },
+    {
+      "photo_id": "5195333758047914000",
+      "youtube_id": "3NnM__0t608",
+      "url": "https://youtube.com/shorts/3NnM__0t608",
+      "titulo": "CONFISSÃO RÁPIDA DEMAIS 💀",
+      "falas": [],
+      "data": "2026-12-29T04:49:07.165569"
     }
   ],
   "descartados_crianca": [
@@ -794,7 +803,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
@@ -813,7 +821,8 @@
     "musica_divertida_3.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
-    "musica_divertida_2.mp3"
+    "musica_divertida_2.mp3",
+    "musica_divertida_5.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

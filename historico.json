@@ -124,7 +124,8 @@
     "5206874232070536000",
     "5250784325361252000",
     "5190267206471838000",
-    "5195333758047914000"
+    "5195333758047914000",
+    "5226014528745630000"
   ],
   "uploads_youtube": [
     {
@@ -797,6 +798,11 @@
       "photo_id": "5196178182947928000",
       "motivo": "TV/filme/novela/esporte: Trecho de entrevista de transmissão esportiva com marcas d'água de terceiros.",
       "timestamp": "2026-12-26T19:32:33.158954"
+    },
+    {
+      "photo_id": "5226014528745630000",
+      "motivo": "música com direitos (Música regional / brega) e a graça depende do som",
+      "timestamp": "2026-12-29T13:49:50.051432"
     }
   ],
   "liberados_direitos_manual": [

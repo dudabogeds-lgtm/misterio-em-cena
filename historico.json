@@ -122,7 +122,8 @@
     "5192519008068404000",
     "5238680903836043000",
     "5206874232070536000",
-    "5250784325361252000"
+    "5250784325361252000",
+    "5190267206471838000"
   ],
   "uploads_youtube": [
     {
@@ -767,6 +768,11 @@
       "photo_id": "5202933579103151000",
       "motivo": "Gemini: Os jovens entrevistados parecem ser menores de idade.",
       "timestamp": "2026-12-21T01:03:50.697937"
+    },
+    {
+      "photo_id": "5190267206471838000",
+      "motivo": "Gemini: Aparece uma criança de camisa listrada no canto esquerdo.",
+      "timestamp": "2026-12-29T04:11:09.916756"
     }
   ],
   "liberados_manual": [

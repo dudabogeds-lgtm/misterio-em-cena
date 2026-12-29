@@ -125,7 +125,9 @@
     "5250784325361252000",
     "5190267206471838000",
     "5195333758047914000",
-    "5226014528745630000"
+    "5226014528745630000",
+    "5206311280046291000",
+    "5211659304942498000"
   ],
   "uploads_youtube": [
     {
@@ -711,6 +713,14 @@
       "titulo": "CONFISSÃO RÁPIDA DEMAIS 💀",
       "falas": [],
       "data": "2026-12-29T04:49:07.165569"
+    },
+    {
+      "photo_id": "5211659304942498000",
+      "youtube_id": "5afH4cYXUU4",
+      "url": "https://youtube.com/shorts/5afH4cYXUU4",
+      "titulo": "CAIU NA PRÓPRIA ARMADILHA 🤣",
+      "falas": [],
+      "data": "2026-12-29T21:32:42.416721"
     }
   ],
   "descartados_crianca": [
@@ -803,13 +813,17 @@
       "photo_id": "5226014528745630000",
       "motivo": "música com direitos (Música regional / brega) e a graça depende do som",
       "timestamp": "2026-12-29T13:49:50.051432"
+    },
+    {
+      "photo_id": "5206311280046291000",
+      "motivo": "música com direitos (Lá Ele - Tierry e Manoel Gomes) e a graça depende do som",
+      "timestamp": "2026-12-29T21:29:08.786309"
     }
   ],
   "liberados_direitos_manual": [
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_1.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
@@ -828,7 +842,8 @@
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_2.mp3",
-    "musica_divertida_5.mp3"
+    "musica_divertida_5.mp3",
+    "musica_divertida_3.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

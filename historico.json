@@ -127,7 +127,8 @@
     "5195333758047914000",
     "5226014528745630000",
     "5206311280046291000",
-    "5211659304942498000"
+    "5211659304942498000",
+    "5252473176343270000"
   ],
   "uploads_youtube": [
     {
@@ -818,6 +819,11 @@
       "photo_id": "5206311280046291000",
       "motivo": "música com direitos (Lá Ele - Tierry e Manoel Gomes) e a graça depende do som",
       "timestamp": "2026-12-29T21:29:08.786309"
+    },
+    {
+      "photo_id": "5252473176343270000",
+      "motivo": "música com direitos (Música de Forró / Meme) e a graça depende do som",
+      "timestamp": "2026-12-30T02:03:01.787024"
     }
   ],
   "liberados_direitos_manual": [

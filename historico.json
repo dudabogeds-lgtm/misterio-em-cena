@@ -128,7 +128,8 @@
     "5226014528745630000",
     "5206311280046291000",
     "5211659304942498000",
-    "5252473176343270000"
+    "5252473176343270000",
+    "5238399429585488000"
   ],
   "uploads_youtube": [
     {
@@ -722,6 +723,14 @@
       "titulo": "CAIU NA PRÓPRIA ARMADILHA 🤣",
       "falas": [],
       "data": "2026-12-29T21:32:42.416721"
+    },
+    {
+      "photo_id": "5238399429585488000",
+      "youtube_id": "ZYJqsA5Z4PA",
+      "url": "https://youtube.com/shorts/ZYJqsA5Z4PA",
+      "titulo": "VACILOU NA RESPOSTA AO VIVO 🤣",
+      "falas": [],
+      "data": "2026-12-30T02:34:17.743502"
     }
   ],
   "descartados_crianca": [
@@ -830,7 +839,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
@@ -849,7 +857,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

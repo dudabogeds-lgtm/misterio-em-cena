@@ -129,7 +129,9 @@
     "5206311280046291000",
     "5211659304942498000",
     "5252473176343270000",
-    "5238399429585488000"
+    "5238399429585488000",
+    "5255569401063054000",
+    "5217851754381227000"
   ],
   "uploads_youtube": [
     {
@@ -731,6 +733,14 @@
       "titulo": "VACILOU NA RESPOSTA AO VIVO 🤣",
       "falas": [],
       "data": "2026-12-30T02:34:17.743502"
+    },
+    {
+      "photo_id": "5217851754381227000",
+      "youtube_id": "7sSc1aFa7g0",
+      "url": "https://youtube.com/shorts/7sSc1aFa7g0",
+      "titulo": "PEDIU O RELÓGIO NA EDUCAÇÃO 🤣",
+      "falas": [],
+      "data": "2026-12-30T17:59:18.629107"
     }
   ],
   "descartados_crianca": [
@@ -833,13 +843,17 @@
       "photo_id": "5252473176343270000",
       "motivo": "música com direitos (Música de Forró / Meme) e a graça depende do som",
       "timestamp": "2026-12-30T02:03:01.787024"
+    },
+    {
+      "photo_id": "5255569401063054000",
+      "motivo": "música com direitos (Careless Whisper - George Michael) e a graça depende do som",
+      "timestamp": "2026-12-30T17:57:59.062021"
     }
   ],
   "liberados_direitos_manual": [
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
@@ -858,7 +872,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

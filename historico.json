@@ -133,7 +133,8 @@
     "5255569401063054000",
     "5217851754381227000",
     "5236429102301595000",
-    "5188859830640837000"
+    "5188859830640837000",
+    "5246843677339834000"
   ],
   "uploads_youtube": [
     {
@@ -759,6 +760,14 @@
       "titulo": "CAIU NO JOGO DAS CORES 🤣",
       "falas": [],
       "data": "2026-12-31T02:25:18.457645"
+    },
+    {
+      "photo_id": "5246843677339834000",
+      "youtube_id": "utnWFUNH27c",
+      "url": "https://youtube.com/shorts/utnWFUNH27c",
+      "titulo": "INGREDIENTE MEIO SUSPEITO 💀",
+      "falas": [],
+      "data": "2026-12-31T07:00:08.273679"
     }
   ],
   "descartados_crianca": [
@@ -872,7 +881,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_5.mp3",
@@ -891,7 +899,8 @@
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_4.mp3"
+    "musica_divertida_4.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

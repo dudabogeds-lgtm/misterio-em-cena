@@ -132,7 +132,8 @@
     "5238399429585488000",
     "5255569401063054000",
     "5217851754381227000",
-    "5236429102301595000"
+    "5236429102301595000",
+    "5188859830640837000"
   ],
   "uploads_youtube": [
     {
@@ -750,6 +751,14 @@
       "titulo": "SOBROU PARA O REPÓRTER 🤣",
       "falas": [],
       "data": "2026-12-30T21:00:50.963964"
+    },
+    {
+      "photo_id": "5188859830640837000",
+      "youtube_id": "GjN9WoNN-EI",
+      "url": "https://youtube.com/shorts/GjN9WoNN-EI",
+      "titulo": "CAIU NO JOGO DAS CORES 🤣",
+      "falas": [],
+      "data": "2026-12-31T02:25:18.457645"
     }
   ],
   "descartados_crianca": [
@@ -863,7 +872,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_3.mp3",
@@ -882,7 +890,8 @@
     "musica_divertida_3.mp3",
     "musica_divertida_4.mp3",
     "musica_divertida_1.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_4.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

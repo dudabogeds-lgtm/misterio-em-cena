@@ -134,7 +134,8 @@
     "5217851754381227000",
     "5236429102301595000",
     "5188859830640837000",
-    "5246843677339834000"
+    "5246843677339834000",
+    "5227140429193929000"
   ],
   "uploads_youtube": [
     {
@@ -768,6 +769,14 @@
       "titulo": "INGREDIENTE MEIO SUSPEITO 💀",
       "falas": [],
       "data": "2026-12-31T07:00:08.273679"
+    },
+    {
+      "photo_id": "5227140429193929000",
+      "youtube_id": "r9eZpHhBKTA",
+      "url": "https://youtube.com/shorts/r9eZpHhBKTA",
+      "titulo": "Opinião sincera sobre o exame 😂",
+      "falas": [],
+      "data": "2026-12-31T15:38:20.636660"
     }
   ],
   "descartados_crianca": [
@@ -881,7 +890,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_4.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_2.mp3",
@@ -900,7 +908,8 @@
     "musica_divertida_1.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_4.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

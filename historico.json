@@ -139,7 +139,8 @@
     "5192237532236185000",
     "5226296003634695000",
     "5208000128216698000",
-    "5237273526971231000"
+    "5237273526971231000",
+    "5246843678824172000"
   ],
   "uploads_youtube": [
     {
@@ -797,6 +798,14 @@
       "titulo": "A LÓGICA DELE É IMBATÍVEL 🤣",
       "falas": [],
       "data": "2027-01-01T11:36:47.742549"
+    },
+    {
+      "photo_id": "5246843678824172000",
+      "youtube_id": "pTKVgWTZ99c",
+      "url": "https://youtube.com/shorts/pTKVgWTZ99c",
+      "titulo": "ESCOLHEU A PINTADA NO BURACO 🤣",
+      "falas": [],
+      "data": "2027-01-01T20:13:47.469834"
     }
   ],
   "descartados_crianca": [
@@ -920,7 +929,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_2.mp3",
     "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
@@ -939,7 +947,8 @@
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
-    "musica_divertida_3.mp3"
+    "musica_divertida_3.mp3",
+    "musica_divertida_1.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",

@@ -140,7 +140,8 @@
     "5226296003634695000",
     "5208000128216698000",
     "5237273526971231000",
-    "5246843678824172000"
+    "5246843678824172000",
+    "5259791524801954000"
   ],
   "uploads_youtube": [
     {
@@ -806,6 +807,14 @@
       "titulo": "ESCOLHEU A PINTADA NO BURACO 🤣",
       "falas": [],
       "data": "2027-01-01T20:13:47.469834"
+    },
+    {
+      "photo_id": "5259791524801954000",
+      "youtube_id": "htQSP2JOq1c",
+      "url": "https://youtube.com/shorts/htQSP2JOq1c",
+      "titulo": "CONFESSOU O COSTUME AO VIVO 💀",
+      "falas": [],
+      "data": "2027-01-02T01:25:30.825457"
     }
   ],
   "descartados_crianca": [
@@ -929,7 +938,6 @@
     "5195052282341517000"
   ],
   "musicas_usadas": [
-    "musica_divertida_3.mp3",
     "musica_divertida_1.mp3",
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
@@ -948,7 +956,8 @@
     "musica_divertida_2.mp3",
     "musica_divertida_5.mp3",
     "musica_divertida_3.mp3",
-    "musica_divertida_1.mp3"
+    "musica_divertida_1.mp3",
+    "musica_divertida_2.mp3"
   ],
   "falas_narracao": [
     "O gênio da engenharia tentou montar um ventilador caseiro!",
